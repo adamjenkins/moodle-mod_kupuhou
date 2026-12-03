@@ -165,6 +165,7 @@ class Player {
             hasimage: card.imageurl !== '',
             fadestyle: card.fade ? '--kupuhou-fade: ' + card.fadewidth + '%;' : '',
             textsupport: this.state.textsupport,
+            contentlang: this.root.dataset.contentlang || '',
         });
         return Templates.renderForPromise('mod_kupuhou/player_card', context).then(({html, js}) => {
             Templates.replaceNodeContents(this.root.querySelector(SELECTORS.card), html, js);

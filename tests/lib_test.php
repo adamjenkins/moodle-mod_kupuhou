@@ -31,9 +31,12 @@ use PHPUnit\Framework\Attributes\CoversFunction;
 #[CoversFunction('kupuhou_supports')]
 #[CoversFunction('kupuhou_delete_instance')]
 #[CoversFunction('kupuhou_reset_userdata')]
+#[CoversFunction('kupuhou_reset_course_form_definition')]
+#[CoversFunction('kupuhou_reset_course_form_defaults')]
 #[CoversFunction('kupuhou_clean_settings')]
 #[CoversFunction('kupuhou_pluginfile')]
 #[CoversFunction('kupuhou_pluginfile_target')]
+#[CoversFunction('kupuhou_is_media')]
 final class lib_test extends \advanced_testcase {
     /**
      * Load lib.php.
@@ -52,6 +55,7 @@ final class lib_test extends \advanced_testcase {
      * @return array [course, kupuhou, context]
      */
     private function make_with_session(): array {
+        global $DB;
         $generator = $this->getDataGenerator()->get_plugin_generator('mod_kupuhou');
         $course = $this->getDataGenerator()->create_course(['summary' => '']);
         $kupuhou = $generator->create_instance(['course' => $course->id]);
@@ -62,7 +66,24 @@ final class lib_test extends \advanced_testcase {
         $kupuhou = content::get_instance((int) $kupuhou->id);
         $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
         $this->setUser($student);
-        engine::start_session($kupuhou, $context, (int) $student->id, engine::TYPE_FULL);
+        $session = engine::start_session($kupuhou, $context, (int) $student->id, engine::TYPE_FULL);
+        // One answer and one playback, so the learner has a row in every user table.
+        $pres = array_values(engine::get_presentations((int) $session->id))[0];
+        $right = $DB->get_record('kupuhou_choice', ['presid' => $pres->id, 'iscorrect' => 1], '*', MUST_EXIST);
+        engine::submit($session, $kupuhou, $context, (int) $pres->id, (int) $right->id, 'lib1');
+        engine::record_playback(
+            $kupuhou,
+            $context,
+            (int) $student->id,
+            engine::PLAY_PRIMARY,
+            (int) $session->id,
+            (int) $pres->id,
+            0,
+            0,
+            false,
+            'libplay1'
+        );
+        engine::finish(engine::get_session((int) $session->id), $kupuhou, $context);
         return [$course, $kupuhou, $context];
     }
 
@@ -87,12 +108,15 @@ final class lib_test extends \advanced_testcase {
         $this->resetAfterTest();
         [, $kupuhou, $context] = $this->make_with_session();
         $this->assertTrue(kupuhou_delete_instance((int) $kupuhou->id));
-        foreach (['kupuhou', 'kupuhou_version', 'kupuhou_card', 'kupuhou_session'] as $table) {
-            $field = $table === 'kupuhou' ? 'id' : 'kupuhouid';
-            $this->assertFalse($DB->record_exists($table, [$field => $kupuhou->id]), $table);
+        $tables = ['kupuhou_version', 'kupuhou_card', 'kupuhou_session', 'kupuhou_response', 'kupuhou_playback',
+            'kupuhou_progress', 'kupuhou_learner'];
+        foreach ($tables as $table) {
+            $this->assertFalse($DB->record_exists($table, ['kupuhouid' => $kupuhou->id]), $table);
         }
-        $this->assertFalse($DB->record_exists('kupuhou_pres', []));
-        $this->assertFalse($DB->record_exists('kupuhou_choice', []));
+        $this->assertFalse($DB->record_exists('kupuhou', ['id' => $kupuhou->id]));
+        foreach (['kupuhou_option', 'kupuhou_pres', 'kupuhou_choice'] as $table) {
+            $this->assertFalse($DB->record_exists($table, []), $table);
+        }
         $this->assertEmpty(get_file_storage()->get_area_files($context->id, 'mod_kupuhou', false, false, '', false));
     }
 
@@ -102,12 +126,26 @@ final class lib_test extends \advanced_testcase {
      * @return void
      */
     public function test_reset_userdata(): void {
-        global $DB;
+        global $CFG, $DB;
         $this->resetAfterTest();
         [$course, $kupuhou] = $this->make_with_session();
+        foreach (['kupuhou_response', 'kupuhou_playback', 'kupuhou_progress', 'kupuhou_learner'] as $table) {
+            $this->assertTrue($DB->record_exists($table, ['kupuhouid' => $kupuhou->id]), $table);
+        }
+
+        // The reset form offers the option, ticked by default.
+        $this->assertSame(['reset_kupuhou_all' => 1], kupuhou_reset_course_form_defaults($course));
+        require_once($CFG->libdir . '/formslib.php');
+        $mform = new \MoodleQuickForm('reset', 'post', '');
+        kupuhou_reset_course_form_definition($mform);
+        $this->assertTrue($mform->elementExists('reset_kupuhou_all'));
+
         $status = kupuhou_reset_userdata((object) ['courseid' => $course->id, 'reset_kupuhou_all' => 1]);
         $this->assertCount(1, $status);
-        $this->assertFalse($DB->record_exists('kupuhou_session', ['kupuhouid' => $kupuhou->id]));
+        $this->assertFalse($status[0]['error']);
+        foreach (['kupuhou_session', 'kupuhou_response', 'kupuhou_playback', 'kupuhou_progress', 'kupuhou_learner'] as $table) {
+            $this->assertFalse($DB->record_exists($table, ['kupuhouid' => $kupuhou->id]), $table);
+        }
         $this->assertTrue($DB->record_exists('kupuhou_card', ['kupuhouid' => $kupuhou->id]));
     }
 
@@ -122,6 +160,11 @@ final class lib_test extends \advanced_testcase {
         $this->assertSame(6, $clean->numoptions);
         $this->assertSame(50, $clean->fadewidth);
         $this->assertSame(3, $clean->completionmode);
+
+        // Any listed language is kept, whether or not its language pack is installed; anything else is dropped.
+        $this->assertSame('mi', kupuhou_clean_settings((object) ['contentlang' => 'mi'])->contentlang);
+        $this->assertNull(kupuhou_clean_settings((object) ['contentlang' => 'xx_bogus'])->contentlang);
+        $this->assertNull(kupuhou_clean_settings((object) ['contentlang' => ''])->contentlang);
     }
 
     /**
@@ -269,5 +312,38 @@ final class lib_test extends \advanced_testcase {
         // Refused by the course login (the activity is not available to the user) or the view capability.
         $this->expectException(\moodle_exception::class);
         kupuhou_pluginfile($course, $cm, $context, 'choice', [$choiceid, 'audio.mp3'], false, ['dontdie' => true]);
+    }
+
+    /**
+     * A file is served inline only when its name and its content are both a media type of its area: a mascot file
+     * named .png that holds HTML is sent as a download.
+     *
+     * @return void
+     */
+    public function test_pluginfile_inline_only_media(): void {
+        $this->resetAfterTest();
+        [, $kupuhou, $context] = $this->make_with_session();
+        $cm = get_coursemodule_from_instance('kupuhou', $kupuhou->id, 0, false, MUST_EXIST);
+        $cards = content::get_cards((int) $kupuhou->currentversionid);
+        $card = reset($cards);
+        $image = content::get_file($context, content::AREA_IMAGE, (int) $card->id);
+        $target = kupuhou_pluginfile_target($cm, $context, content::AREA_IMAGE, [(int) $card->id, $image->get_filename()]);
+        $this->assertFalse($target[2], 'A sniffed image is served inline.');
+
+        $fs = get_file_storage();
+        $record = ['contextid' => $context->id, 'component' => 'mod_kupuhou', 'filearea' => content::AREA_MASCOT,
+            'itemid' => 0, 'filepath' => '/'];
+        $fs->create_file_from_string($record + ['filename' => 'kiwi.png'], '<html><script>alert(1)</script></html>');
+        $target = kupuhou_pluginfile_target($cm, $context, content::AREA_MASCOT, [0, 'kiwi.png']);
+        $this->assertNotNull($target);
+        $this->assertTrue($target[2], 'HTML named .png is forced to download.');
+
+        $fs->create_file_from_string($record + ['filename' => 'kiwi.jpeg'], $image->get_content());
+        $target = kupuhou_pluginfile_target($cm, $context, content::AREA_MASCOT, [0, 'kiwi.jpeg']);
+        $this->assertFalse($target[2], 'An image named .jpeg is served inline.');
+
+        $fs->create_file_from_string($record + ['filename' => 'kiwi.html'], $image->get_content());
+        $target = kupuhou_pluginfile_target($cm, $context, content::AREA_MASCOT, [0, 'kiwi.html']);
+        $this->assertTrue($target[2], 'An image named .html is forced to download.');
     }
 }

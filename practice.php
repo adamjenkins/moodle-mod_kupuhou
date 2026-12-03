@@ -136,6 +136,7 @@ $data = [
     'preview' => (int) $session->sessiontype === engine::TYPE_PREVIEW,
     'revision' => (int) $session->sessiontype === engine::TYPE_REVISION,
     'mascoturl' => $mascot ? $mascot->out(false) : '',
+    'contentlang' => (string) $kupuhou->contentlang,
     'exiturl' => $viewurl->out(false),
 ];
 

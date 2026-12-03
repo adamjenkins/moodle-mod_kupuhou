@@ -757,6 +757,11 @@ final class engine {
             if (!$pres) {
                 throw new moodle_exception('errorsession', 'mod_kupuhou');
             }
+            // Only a card already shown can be answered: the current one or one before it.
+            $position = (int) $DB->get_field('kupuhou_session', 'position', ['id' => $session->id], MUST_EXIST);
+            if ((int) $pres->position > $position) {
+                throw new moodle_exception('errorposition', 'mod_kupuhou');
+            }
             $choice = $DB->get_record('kupuhou_choice', ['id' => $choiceid, 'presid' => $pres->id]);
             if (!$choice) {
                 throw new moodle_exception('errorchoice', 'mod_kupuhou');
@@ -912,11 +917,15 @@ final class engine {
             $record->autoplay = 0;
         } else {
             $session = self::get_session($sessionid);
-            self::require_own_session($session, $kupuhou, $userid, false);
+            // Plays count only in the learner's open session, on a card already shown (the player ignores refusals).
+            self::require_own_session($session, $kupuhou, $userid, true);
             if ((int) $session->sessiontype === self::TYPE_PREVIEW) {
                 return false;
             }
             $pres = $DB->get_record('kupuhou_pres', ['id' => $presid, 'sessionid' => $session->id], '*', MUST_EXIST);
+            if ((int) $pres->position > (int) $session->position) {
+                throw new moodle_exception('errorposition', 'mod_kupuhou');
+            }
             $record->sessionid = $session->id;
             $record->presid = $pres->id;
             $record->cardid = $pres->cardid;

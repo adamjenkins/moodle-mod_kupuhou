@@ -60,9 +60,7 @@ foreach (content::get_cards((int) $draft->id) as $other) {
     if ($card && (int) $other->id === (int) $card->id) {
         continue;
     }
-    $label = trim((string) $other->word) !== '' ? $other->word
-        : (trim((string) $other->alttext) !== '' ? $other->alttext : get_string('cardnumber', 'mod_kupuhou', $number));
-    $others[(int) $other->stableid] = shorten_text($label, 60);
+    $others[(int) $other->stableid] = content::card_menu_label($other, $number);
     if (trim((string) $other->cardkey) !== '') {
         $takenkeys[] = core_text::strtolower(trim($other->cardkey));
     }

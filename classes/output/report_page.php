@@ -68,6 +68,20 @@ class report_page {
     }
 
     /**
+     * A card's id note: its stable id, and its card key when it has one.
+     *
+     * @param int $stableid stable id
+     * @param string $cardkey card key, or ''
+     * @return string
+     */
+    protected static function card_idnote(int $stableid, string $cardkey): string {
+        if (trim($cardkey) === '') {
+            return get_string('report_cardidonly', 'mod_kupuhou', $stableid);
+        }
+        return get_string('report_cardidnote', 'mod_kupuhou', ['stableid' => $stableid, 'cardkey' => $cardkey]);
+    }
+
+    /**
      * A table cell.
      *
      * @param string|int $text plain text
@@ -313,8 +327,7 @@ class report_page {
         $out = [];
         foreach ($rows as $row) {
             $link = new moodle_url($url, ['view' => self::VIEW_CARD, 'cardid' => $row['cardid']]);
-            $id = get_string('report_cardidnote', 'mod_kupuhou', ['stableid' => $row['stableid'],
-                'cardkey' => $row['cardkey'] !== '' ? $row['cardkey'] : '—']);
+            $id = self::card_idnote((int) $row['stableid'], (string) $row['cardkey']);
             $note = $row['alttext'] !== '' ? $id . ' · ' . $row['alttext'] : $id;
             $out[] = ['cells' => [
                 self::cell(
@@ -372,7 +385,11 @@ class report_page {
                     self::fraction($option['firstselections'], $option['firstexposures']),
                     null,
                     true,
-                    get_string('report_firstlearnersnote', 'mod_kupuhou', $option['firstlearners'])
+                    get_string(
+                        (int) $option['firstlearners'] === 1 ? 'report_firstlearnersnote_one' : 'report_firstlearnersnote',
+                        'mod_kupuhou',
+                        $option['firstlearners']
+                    )
                 ),
                 self::cell(self::fraction($option['selections'], $detail['submissions']), null, true),
                 self::cell($option['plays'], null, true),
@@ -380,7 +397,8 @@ class report_page {
         }
         $headers = ['report_col_option', 'report_col_presented', 'report_col_firstrate', 'report_col_selectionshare',
             'report_col_plays'];
-        $ratherthan = array_map(fn($r) => ['text' => get_string('report_ratherthan', 'mod_kupuhou', [
+        $ratherthan = array_map(fn($r) => ['text' => get_string((int) $r['learners'] === 1 ? 'report_ratherthan_one'
+            : 'report_ratherthan', 'mod_kupuhou', [
             'learners' => $r['learners'], 'option' => $r['option'], 'correct' => $r['correct'],
             'rate' => report_export::percent($r['rate']), 'exposures' => $r['exposures']])], $detail['ratherthan']);
         $chart = self::bar_chart(
@@ -396,8 +414,7 @@ class report_page {
                 'word' => (string) $card->word,
                 'alttext' => (string) $card->alttext,
                 'hasalttext' => (string) $card->alttext !== '',
-                'idnote' => get_string('report_cardidnote', 'mod_kupuhou', ['stableid' => (int) $card->stableid,
-                    'cardkey' => (string) $card->cardkey !== '' ? (string) $card->cardkey : '—']),
+                'idnote' => self::card_idnote((int) $card->stableid, (string) $card->cardkey),
                 'version' => get_string('report_versionnum', 'mod_kupuhou', (int) $card->versionnum),
                 'initial' => self::fraction($detail['initial']['right'], $detail['initial']['answered']),
                 'firstresponses' => $detail['firstresponses'],
@@ -505,8 +522,7 @@ class report_page {
                 $cards[] = [
                     'number' => $card['number'],
                     'word' => $card['word'] !== '' ? $card['word'] : get_string('report_unnamedcard', 'mod_kupuhou'),
-                    'idnote' => get_string('report_cardidnote', 'mod_kupuhou', ['stableid' => $card['stableid'],
-                        'cardkey' => $card['cardkey'] !== '' ? $card['cardkey'] : '—']),
+                    'idnote' => self::card_idnote((int) $card['stableid'], (string) $card['cardkey']),
                     'choices' => array_map(fn($c) => ['letter' => $c['letter'],
                         'label' => $c['label'] !== '' ? $c['label'] : '—', 'iscorrect' => $c['iscorrect']], $card['choices']),
                     'responses' => array_map(fn($r) => ['letter' => $r['letter'], 'iscorrect' => $r['iscorrect'],

@@ -100,7 +100,11 @@ if ($all) {
     exit;
 }
 
-// One learner: only one the viewer may see in the reports (groups respected).
+// One learner: only one the viewer may see in the reports (groups respected). With no learner named, the
+// learners report is where one is chosen.
+if (!$userid) {
+    redirect(new moodle_url('/mod/kupuhou/report.php', ['id' => $cm->id, 'view' => 'learners']));
+}
 $user = core_user::get_user($userid, '*', MUST_EXIST);
 if (!learner_reset::can_reset_user($kupuhou, $cm, $context, (int) $user->id)) {
     throw new moodle_exception('report_notlearner', 'mod_kupuhou');

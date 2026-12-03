@@ -89,7 +89,9 @@ class learner_view implements renderable, templatable {
             'summaryurl' => '',
             'progress' => null,
             'stafflinks' => [],
-            'guestnotice' => !$learner && !$staff,
+            // A guest is asked to log in; a logged-in user who is not a learner here, to enrol.
+            'guestnotice' => !$learner && !$staff && isguestuser(),
+            'notlearnernotice' => !$learner && !$staff && !isguestuser(),
         ];
         if ($learner && $version) {
             $active = engine::get_active_session($kupuhou, $this->userid, engine::TYPE_FULL);

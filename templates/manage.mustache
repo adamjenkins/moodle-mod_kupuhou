@@ -52,6 +52,7 @@
         <input type="hidden" name="id" value="{{cmid}}">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
         <input type="hidden" name="action" value="bulkdelete">
+        <div class="table-responsive">
         <table class="table table-striped align-middle generaltable">
             <caption class="visually-hidden">{{#str}}draftcards, mod_kupuhou{{/str}}</caption>
             <thead>
@@ -91,6 +92,7 @@
                 {{/cards}}
             </tbody>
         </table>
+        </div>
         <button type="submit" class="btn btn-outline-danger">{{#str}}deleteselected, mod_kupuhou{{/str}}</button>
     </form>
     {{/hascards}}

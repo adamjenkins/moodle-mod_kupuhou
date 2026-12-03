@@ -80,7 +80,9 @@ function kupuhou_clean_settings(stdClass $data): stdClass {
             continue;
         }
         if ($field === 'contentlang') {
-            $record->contentlang = clean_param((string) $data->contentlang, PARAM_LANG) ?: null;
+            // Any language in the menu, installed as a language pack or not.
+            $lang = (string) $data->contentlang;
+            $record->contentlang = array_key_exists($lang, get_string_manager()->get_list_of_languages()) ? $lang : null;
         } else if ($field === 'numoptions') {
             $record->numoptions = max(content::MIN_OPTIONS, min(content::MAX_OPTIONS, (int) $data->numoptions));
         } else if ($field === 'fadewidth') {
@@ -256,7 +258,8 @@ function kupuhou_pluginfile($course, $cm, $context, $filearea, $args, $forcedown
         if (!$file || $file->is_directory()) {
             return false;
         }
-        send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+        $isimage = content::type_allowed(content::AREA_MASCOT, content::sniff_media_type(content::read_head($file)));
+        send_stored_file($file, DAYSECS, 0, $forcedownload || !$isimage, $options);
         return true;
     }
     if ($context->contextlevel != CONTEXT_MODULE) {
@@ -315,7 +318,7 @@ function kupuhou_pluginfile_target($cm, $context, string $filearea, array $args)
         }
         // Not cached by shared caches: the URL names a session, not a recording.
         $extension = pathinfo($file->get_filename(), PATHINFO_EXTENSION);
-        return [$file, 0, false, ['filename' => 'audio.' . $extension]];
+        return [$file, 0, !kupuhou_is_media($file, $choice->filearea), ['filename' => 'audio.' . $extension]];
     }
 
     if (
@@ -329,7 +332,7 @@ function kupuhou_pluginfile_target($cm, $context, string $filearea, array $args)
         return null;
     }
     if ($itemid > 0 && in_array($filearea, [content::AREA_IMAGE, content::AREA_PRIMARY], true)) {
-        // A learner sees only cards of the published version (and retired ones of their own sessions).
+        // A learner sees only cards of a published version: the current one or a retired one.
         if (!has_any_capability(['mod/kupuhou:managecards', 'mod/kupuhou:viewreports'], $context)) {
             $card = $DB->get_record('kupuhou_card', ['id' => $itemid, 'kupuhouid' => $cm->instance]);
             if (!$card) {
@@ -345,9 +348,27 @@ function kupuhou_pluginfile_target($cm, $context, string $filearea, array $args)
     if (!$file || $file->is_directory()) {
         return null;
     }
+    return [$file, DAYSECS, !kupuhou_is_media($file, $filearea), []];
+}
+
+/**
+ * Whether a stored file may be served inline: its name and its content are both a media type of its area.
+ *
+ * Files saved through the card form and the importer are checked when saved; the mascot and restored files are not,
+ * so the content is checked here too.
+ *
+ * @param stored_file $file the file
+ * @param string $filearea its file area
+ * @return bool
+ */
+function kupuhou_is_media(stored_file $file, string $filearea): bool {
     $ext = strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
+    $ext = ['jpeg' => 'jpg', 'oga' => 'ogg'][$ext] ?? $ext;
     $types = content::area_kind($filearea) === 'image' ? content::IMAGE_TYPES : content::AUDIO_TYPES;
-    return [$file, DAYSECS, !in_array($ext, $types, true), []];
+    if (!in_array($ext, $types, true)) {
+        return false;
+    }
+    return content::type_allowed($filearea, content::sniff_media_type(content::read_head($file)));
 }
 
 /**
@@ -483,20 +504,4 @@ function kupuhou_view(stdClass $kupuhou, stdClass $course, $cm, context_module $
     $event->trigger();
     $completion = new completion_info($course);
     $completion->set_module_viewed($cm);
-}
-
-/**
- * Whether the current user has any practice data in an activity (for the course page's "check" status).
- *
- * @param stdClass $kupuhou activity record
- * @param int $userid user
- * @return bool
- */
-function kupuhou_user_has_data(stdClass $kupuhou, int $userid): bool {
-    global $DB;
-    return $DB->record_exists_select(
-        'kupuhou_session',
-        'kupuhouid = ? AND userid = ? AND sessiontype <> ?',
-        [$kupuhou->id, $userid, engine::TYPE_PREVIEW]
-    );
 }

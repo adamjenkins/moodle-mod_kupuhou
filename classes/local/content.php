@@ -1139,6 +1139,25 @@ final class content {
     }
 
     /**
+     * A card's label for a form menu (the word, else the alt text, else its number), escaped: formslib prints
+     * option texts as HTML.
+     *
+     * @param stdClass $card card
+     * @param int $number the card's number in its version, from 1
+     * @return string HTML-safe label
+     */
+    public static function card_menu_label(stdClass $card, int $number): string {
+        if (trim((string) $card->word) !== '') {
+            $label = $card->word;
+        } else if (trim((string) $card->alttext) !== '') {
+            $label = $card->alttext;
+        } else {
+            $label = get_string('cardnumber', 'mod_kupuhou', $number);
+        }
+        return s(shorten_text($label, 60));
+    }
+
+    /**
      * A card of the given draft, or an exception.
      *
      * @param int $cardid card id
@@ -1347,7 +1366,8 @@ final class content {
     ): stored_file {
         $ext = self::sniff_media_type(self::read_head($source));
         if (!self::type_allowed($filearea, $ext)) {
-            throw new moodle_exception('invalidmediafile', 'mod_kupuhou', '', s($source->get_filename()));
+            // Plain text: the one caller, card.php, escapes the message where it shows it.
+            throw new moodle_exception('invalidmediafile', 'mod_kupuhou', '', $source->get_filename());
         }
         $fs = get_file_storage();
         $fs->delete_area_files($context->id, self::COMPONENT, $filearea, $itemid);

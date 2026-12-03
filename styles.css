@@ -19,6 +19,19 @@
     width: 100%;
 }
 
+/* The activity page: its panels, notices and links in the same centred column as the player. */
+.kupuhou-start {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.kupuhou-start > * {
+    max-width: 62rem;
+    width: 100%;
+}
+
 .kupuhou-panel {
     background: var(--kupuhou-surface);
     border: 1px solid var(--kupuhou-line);
@@ -190,8 +203,12 @@
     --bs-btn-disabled-bg: #6f9d8b;
     --bs-btn-disabled-border-color: #6f9d8b;
     --bs-btn-disabled-color: #fff;
+    align-items: center;
     border-radius: 2rem;
+    display: inline-flex;
     font-weight: 700;
+    justify-content: center;
+    min-height: 2.75rem;
 }
 
 .btn.kupuhou-btn-outline {
@@ -204,8 +221,11 @@
     --bs-btn-disabled-color: #7c8a91;
     --bs-btn-disabled-bg: #fff;
     --bs-btn-disabled-border-color: var(--kupuhou-line);
+    align-items: center;
     border-radius: 2rem;
+    display: inline-flex;
     font-weight: 700;
+    justify-content: center;
     min-height: 2.75rem;
     padding-left: 1.25rem;
     padding-right: 1.25rem;

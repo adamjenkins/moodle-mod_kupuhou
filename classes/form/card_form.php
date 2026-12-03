@@ -86,6 +86,8 @@ class card_form extends \moodleform {
             '0' => get_string('no'),
         ]);
         $mform->addElement('text', 'fadewidth', get_string('fadewidth', 'mod_kupuhou'), ['size' => 4]);
+        // Text, not PARAM_INT: blank means "follow the activity", which PARAM_INT would turn into 0. Checked in
+        // validation() and clamped by content::clamp_fade().
         $mform->setType('fadewidth', PARAM_RAW_TRIMMED);
         $mform->hideIf('fadewidth', 'fade', 'neq', '1');
         $mform->addElement(

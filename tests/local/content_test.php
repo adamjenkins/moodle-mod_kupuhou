@@ -255,4 +255,18 @@ final class content_test extends \advanced_testcase {
         // A file cut short after 'ftyp' is not m4a either.
         $this->assertNull(content::sniff_media_type("\x00\x00\x00\x20ftyp"));
     }
+
+    /**
+     * A card's menu label is escaped, because formslib prints option texts as HTML.
+     *
+     * @return void
+     */
+    public function test_card_menu_label(): void {
+        $card = (object) ['word' => 'Theo &amp; <b>', 'alttext' => ''];
+        $this->assertSame('Theo &amp;amp; &lt;b&gt;', content::card_menu_label($card, 1));
+        $card = (object) ['word' => '', 'alttext' => 'A "kiwi"'];
+        $this->assertSame('A &quot;kiwi&quot;', content::card_menu_label($card, 2));
+        $card = (object) ['word' => ' ', 'alttext' => ''];
+        $this->assertSame(s(get_string('cardnumber', 'mod_kupuhou', 3)), content::card_menu_label($card, 3));
+    }
 }

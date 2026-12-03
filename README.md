@@ -20,12 +20,19 @@ learner answers.
 - Custom completion ("match every card"). Three reports, with CSV and anonymised
   CSV downloads.
 - Privacy API, backup and restore, course reset, events and scheduled cleanup.
+- The language of the words (any language in Moodle's list, installed as a pack or not) marks the written
+  words, transcripts and recording labels with a `lang` attribute for screen readers and browsers.
+- Answers and recording plays are recorded only for a card already shown, in the learner's own open session.
+- Images and recordings are served in the page only when their content is checked to be an image or audio of
+  an allowed type; anything else is offered as a download.
 
 ## Known limits
 
 - When a card's correct option reuses the word's own recording, both are served with the same ETag and length,
   so a learner who reads the browser's network headers can spot the correct option. The activity is practice,
   not an exam; give the correct option a separate recording to avoid this.
+- The written words, transcripts and labels can be marked with only one language per activity.
+- Reports have no paging or sorting, so very large classes make long tables.
 
 ## Requirements
 

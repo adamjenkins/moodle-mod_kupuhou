@@ -46,7 +46,8 @@
             "meterlabel": "9 of 12 matched", "suggest": true, "hastrend": false, "trend": []},
         "hasstafflinks": false,
         "stafflinks": [],
-        "guestnotice": false
+        "guestnotice": false,
+        "notlearnernotice": false
     }
 }}
 <div class="kupuhou-start">
@@ -56,6 +57,9 @@
     {{#guestnotice}}
     <div class="alert alert-info">{{#str}}guestnotice, mod_kupuhou{{/str}}</div>
     {{/guestnotice}}
+    {{#notlearnernotice}}
+    <div class="alert alert-info">{{#str}}notlearnernotice, mod_kupuhou{{/str}}</div>
+    {{/notlearnernotice}}
     {{#haspublished}}
     {{#learner}}
     <div class="kupuhou-panel">

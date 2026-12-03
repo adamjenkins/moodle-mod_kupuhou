@@ -54,8 +54,8 @@
 </div>
 {{#textsupport}}
 <div class="kupuhou-textsupport">
-    {{#word}}<p class="kupuhou-word">{{word}}</p>{{/word}}
-    {{#transcript}}<p class="kupuhou-transcript">{{transcript}}</p>{{/transcript}}
+    {{#word}}<p class="kupuhou-word"{{#contentlang}} lang="{{contentlang}}"{{/contentlang}}>{{word}}</p>{{/word}}
+    {{#transcript}}<p class="kupuhou-transcript"{{#contentlang}} lang="{{contentlang}}"{{/contentlang}}>{{transcript}}</p>{{/transcript}}
     {{#translation}}<p class="kupuhou-translation">{{translation}}</p>{{/translation}}
 </div>
 {{/textsupport}}
@@ -71,7 +71,7 @@
             <label class="kupuhou-select" for="kupuhou-choice-{{choiceid}}">
                 <input type="radio" class="kupuhou-radio" id="kupuhou-choice-{{choiceid}}" name="kupuhou-choice-{{presid}}"
                        value="{{choiceid}}" data-region="select" {{#checked}}checked{{/checked}}>
-                <span class="kupuhou-choice-label">{{#haslabel}}{{label}}{{/haslabel}}{{^haslabel}}{{letter}}{{/haslabel}}</span>
+                <span class="kupuhou-choice-label">{{#haslabel}}<span{{#contentlang}} lang="{{contentlang}}"{{/contentlang}}>{{label}}</span>{{/haslabel}}{{^haslabel}}{{letter}}{{/haslabel}}</span>
                 {{#haslabel}}<span class="visually-hidden">({{letter}})</span>{{/haslabel}}
             </label>
         </div>

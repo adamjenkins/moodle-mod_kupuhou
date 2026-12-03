@@ -120,8 +120,9 @@ switch ($action) {
         }
         $changes = content::compare_with_current($context, $kupuhou, (int) $draft->id);
         $current = content::get_current_version($kupuhou);
-        $names = fn(array $cards) => implode(', ', array_map(fn($c) => s(trim((string) $c->word) !== '' ? $c->word
-            : (trim((string) $c->alttext) !== '' ? $c->alttext : '#' . $c->stableid)), $cards));
+        // Plain text: the template escapes it.
+        $names = fn(array $cards) => implode(', ', array_map(fn($c) => trim((string) $c->word) !== '' ? $c->word
+            : (trim((string) $c->alttext) !== '' ? $c->alttext : '#' . $c->stableid), $cards));
         $data = [
             'actionurl' => $baseurl->out(false),
             'cancelurl' => $baseurl->out(false),

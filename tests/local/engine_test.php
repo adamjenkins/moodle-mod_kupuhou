@@ -183,6 +183,31 @@ final class engine_test extends \advanced_testcase {
         } catch (\moodle_exception $e) {
             $this->assertSame('errormustmatch', $e->errorcode);
         }
+        [$aheadright] = $this->choices_of((int) $pres[1]->id);
+        try {
+            engine::submit($session, $this->kupuhou, $this->context, (int) $pres[1]->id, $aheadright, 'ahead1');
+            $this->fail('Answered a card not yet shown.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('errorposition', $e->errorcode);
+        }
+        $this->assertSame(0, $DB->count_records('kupuhou_response', ['sessionid' => $session->id]));
+        try {
+            engine::record_playback(
+                $this->kupuhou,
+                $this->context,
+                $userid,
+                engine::PLAY_PRIMARY,
+                (int) $session->id,
+                (int) $pres[1]->id,
+                0,
+                0,
+                false,
+                'aheadplay1'
+            );
+            $this->fail('Recorded a play of a card not yet shown.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('errorposition', $e->errorcode);
+        }
 
         $result = engine::submit($session, $this->kupuhou, $this->context, (int) $pres[0]->id, $wrong, 'key1');
         $this->assertFalse($result['correct']);
@@ -205,6 +230,24 @@ final class engine_test extends \advanced_testcase {
         engine::finish($session, $this->kupuhou, $this->context);
         $this->assertTrue(progress::summary_unlocked($this->kupuhou, $userid));
         $this->assertSame(engine::STATUS_FINISHED, (int) engine::get_session((int) $session->id)->status);
+        try {
+            engine::record_playback(
+                $this->kupuhou,
+                $this->context,
+                $userid,
+                engine::PLAY_PRIMARY,
+                (int) $session->id,
+                (int) $pres[0]->id,
+                0,
+                0,
+                false,
+                'closedplay1'
+            );
+            $this->fail('Recorded a play in a finished session.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('errorsessionclosed', $e->errorcode);
+        }
+        $this->assertSame(0, $DB->count_records('kupuhou_playback', ['sessionid' => $session->id]));
     }
 
     /**

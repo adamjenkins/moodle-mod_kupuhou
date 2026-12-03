@@ -85,7 +85,8 @@ final class backup_restore_test extends \advanced_testcase {
         $this->kupuhou = content::get_instance((int) $kupuhou->id);
 
         $this->student = $generator->create_and_enrol($this->course, 'student');
-        $session = $this->practise((int) $this->student->id);
+        // Plays are recorded while the session is open, then it is finished.
+        $session = $this->practise((int) $this->student->id, false);
         $presentations = array_values(engine::get_presentations((int) $session->id));
         $first = $presentations[0];
         $choice = $this->get_choices((int) $first->id)[0];
@@ -109,6 +110,7 @@ final class backup_restore_test extends \advanced_testcase {
                 'p2'
             )
         );
+        engine::finish(engine::get_session($sessionid), $this->kupuhou, $this->context);
         $this->assertTrue(
             engine::record_playback($k, $ctx, $userid, engine::PLAY_SUMMARY, 0, 0, 0, (int) $first->cardid, false, 'p3')
         );
@@ -126,12 +128,14 @@ final class backup_restore_test extends \advanced_testcase {
     }
 
     /**
-     * A finished full session of a user: the first card answered wrong then right, the others right.
+     * A full session of a user, finished unless asked not to: the first card answered wrong then right, the others
+     * right.
      *
      * @param int $userid user
+     * @param bool $finish finish the session
      * @return \stdClass the session
      */
-    private function practise(int $userid): \stdClass {
+    private function practise(int $userid, bool $finish = true): \stdClass {
         $session = engine::start_session($this->kupuhou, $this->context, $userid, engine::TYPE_FULL);
         $presentations = array_values(engine::get_presentations((int) $session->id));
         foreach ($presentations as $position => $pres) {
@@ -146,7 +150,7 @@ final class backup_restore_test extends \advanced_testcase {
             $right = array_values(array_filter($choices, fn($c) => (bool) $c->iscorrect))[0];
             engine::submit($session, $this->kupuhou, $this->context, (int) $pres->id, (int) $right->id, 'right' . $pres->id);
         }
-        return engine::finish($session, $this->kupuhou, $this->context);
+        return $finish ? engine::finish($session, $this->kupuhou, $this->context) : $session;
     }
 
     /**

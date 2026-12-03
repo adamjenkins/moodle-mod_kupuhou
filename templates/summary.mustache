@@ -36,7 +36,8 @@
         "revisionenabled": true,
         "difficultcount": 2,
         "revisionnone": false,
-        "courseurl": "https://example.com/course/view.php?id=2"
+        "courseurl": "https://example.com/course/view.php?id=2",
+        "contentlang": "mi"
     }
 }}
 <div class="kupuhou-summary" id="{{uniqid}}" data-region="kupuhou-summary" data-cmid="{{cmid}}">
@@ -50,7 +51,7 @@
                 <button type="button" class="kupuhou-grid-tile" data-action="play-summary" data-cardid="{{cardid}}"
                         data-audiourl="{{audiourl}}" aria-label="{{playlabel}}">
                     <img class="kupuhou-grid-image" src="{{imageurl}}" alt="" loading="lazy">
-                    <span class="kupuhou-grid-play">{{> mod_kupuhou/speaker_icon }}{{#word}}<span>{{word}}</span>{{/word}}</span>
+                    <span class="kupuhou-grid-play">{{> mod_kupuhou/speaker_icon }}{{#word}}<span{{#contentlang}} lang="{{contentlang}}"{{/contentlang}}>{{word}}</span>{{/word}}</span>
                 </button>
             </li>
             {{/tiles}}

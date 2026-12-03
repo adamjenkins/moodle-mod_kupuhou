@@ -58,7 +58,7 @@ $candraft = has_capability('mod/kupuhou:managecards', $context);
 $draft = $candraft ? content::get_draft_version($context, $kupuhou, false) : null;
 $published = content::get_current_version($kupuhou);
 
-if (optional_param('sesskey', '', PARAM_RAW) !== '') {
+if (optional_param('sesskey', '', PARAM_ALPHANUM) !== '') {
     // Building a file is work: only from this site's own links.
     require_sesskey();
     if ($example) {

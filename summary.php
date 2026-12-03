@@ -118,6 +118,7 @@ $data = [
     'difficultcount' => $difficult ? count($difficult['stableids']) : 0,
     'revisionnone' => $difficult && $difficult['baseline'] && !$difficult['stableids'],
     'courseurl' => course_get_url($course)->out(false),
+    'contentlang' => (string) $kupuhou->contentlang,
 ];
 
 echo $OUTPUT->header();

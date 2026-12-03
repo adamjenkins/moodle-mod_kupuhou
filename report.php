@@ -89,6 +89,10 @@ if ($view === report_page::VIEW_CARD) {
 $baseurl = new moodle_url('/mod/kupuhou/report.php', ['id' => $cm->id, 'view' => $view] + $extraparams);
 $url = $filter->add_to_url($baseurl);
 $data = new report_data($kupuhou, $course, $cm, $context, $filter);
+if ($view === report_page::VIEW_LEARNER && !isset($data->get_learners()[$userid])) {
+    // Checked before the view is logged, so the event never names a user outside the report.
+    throw new moodle_exception('report_notlearner', 'mod_kupuhou');
+}
 
 \mod_kupuhou\event\report_viewed::create([
     'objectid' => $kupuhou->id,
