@@ -29,7 +29,7 @@
             "optioncount": 3, "hasproblems": false, "problems": [], "editurl": "#", "duplicateurl": "#",
             "deleteurl": "#", "moveupurl": "", "movedownurl": "", "label": "Card 1: kāroti"}],
         "globalproblems": [], "hasproblems": false, "problemcount": 0, "publishedversion": 1,
-        "publishedcount": 12, "haschanges": true, "discardurl": "#", "publishurl": "#"
+        "publishedcount": 12, "haschanges": true, "settingspending": false, "discardurl": "#", "publishurl": "#"
     }
 }}
 <div class="kupuhou-manage">
@@ -37,6 +37,7 @@
         {{#publishedversion}}{{#str}}publishedinfo, mod_kupuhou, {"version": {{publishedversion}}, "count": {{publishedcount}} }{{/str}}{{/publishedversion}}
         {{^publishedversion}}{{#str}}notpublishedyet, mod_kupuhou{{/str}}{{/publishedversion}}
         {{#haschanges}}<br>{{#str}}draftchanged, mod_kupuhou{{/str}}{{/haschanges}}
+        {{#settingspending}}<br>{{#str}}settingspending, mod_kupuhou{{/str}}{{/settingspending}}
         {{^haschanges}}<br>{{#str}}draftunchanged, mod_kupuhou{{/str}}{{/haschanges}}
     </div>
     <div class="kupuhou-actions justify-content-start mb-3">

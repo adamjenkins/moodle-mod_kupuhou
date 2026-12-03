@@ -316,11 +316,15 @@ final class content {
     public static function draft_has_changes(context_module $context, stdClass $kupuhou): bool {
         $draft = self::get_draft_version($context, $kupuhou, false);
         if (!$draft) {
-            return false;
+            // Without a draft, only a content setting changed since publishing needs a publish.
+            return self::settings_pending($kupuhou);
         }
         $current = self::get_current_version($kupuhou);
         if (!$current) {
             return count(self::get_cards((int) $draft->id)) > 0;
+        }
+        if (self::settings_pending($kupuhou)) {
+            return true;
         }
         return self::fingerprint($context, (int) $draft->id) !== self::fingerprint($context, (int) $current->id);
     }
@@ -1135,6 +1139,67 @@ final class content {
     }
 
     /**
+     * A card of the given draft, or an exception.
+     *
+     * @param int $cardid card id
+     * @param stdClass $draft draft version
+     * @return stdClass
+     * @throws moodle_exception when the card is not in the draft
+     */
+    public static function get_draft_card(int $cardid, stdClass $draft): stdClass {
+        $card = self::get_card($cardid);
+        if ((int) $card->versionid !== (int) $draft->id) {
+            throw new moodle_exception('invalidrecord', 'error');
+        }
+        return $card;
+    }
+
+    /** @var string[] Activity settings that define what a version's cards present: they apply through publishing. */
+    const CONTENT_SETTINGS = ['numoptions', 'distractormode', 'correctsource'];
+
+    /**
+     * The activity record as a published version is interpreted: content-defining settings come from the
+     * snapshot taken when the version was published, so a later settings change waits for the next publish.
+     *
+     * @param stdClass $kupuhou activity record
+     * @param stdClass $version version record
+     * @return stdClass a copy of the activity record
+     */
+    public static function version_settings(stdClass $kupuhou, stdClass $version): stdClass {
+        $settings = clone $kupuhou;
+        if ((int) $version->status === self::STATUS_DRAFT) {
+            return $settings;
+        }
+        $snapshot = json_decode((string) ($version->settings ?? ''), true) ?: [];
+        foreach (self::CONTENT_SETTINGS as $field) {
+            if (array_key_exists($field, $snapshot)) {
+                $settings->$field = (int) $snapshot[$field];
+            }
+        }
+        return $settings;
+    }
+
+    /**
+     * Whether a content-defining setting changed since the published version (it applies when the draft is published).
+     *
+     * @param stdClass $kupuhou activity record
+     * @return bool
+     */
+    public static function settings_pending(stdClass $kupuhou): bool {
+        $current = self::get_current_version($kupuhou);
+        if (!$current) {
+            return false;
+        }
+        $published = self::version_settings($kupuhou, $current);
+        foreach (self::CONTENT_SETTINGS as $field) {
+            if ((int) $published->$field !== (int) $kupuhou->$field) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * The activity settings that interpret a version's content.
      *
      * @param stdClass $kupuhou activity record
@@ -1214,7 +1279,10 @@ final class content {
         if (strlen($head) >= 2 && ord($head[0]) === 0xFF && (ord($head[1]) & 0xE0) === 0xE0) {
             return 'mp3';
         }
-        if (substr($head, 4, 4) === 'ftyp') {
+        // ISO-BMFF: only the audio major brands are m4a; video (mp41, mp42, isom, avc1, qt) and image (heic, heif,
+        // avif, mif1, msf1) brands are refused.
+        $audiobrands = ['M4A ', 'M4B ', 'M4P ', 'F4A ', 'F4B '];
+        if (substr($head, 4, 4) === 'ftyp' && in_array(substr($head, 8, 4), $audiobrands, true)) {
             return 'm4a';
         }
         return null;

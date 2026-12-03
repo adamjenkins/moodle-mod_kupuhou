@@ -130,6 +130,9 @@ class card_form extends \moodleform {
                 'strong',
                 get_string('optionslot', 'mod_kupuhou', $n)
             ));
+            // The option this slot edits, so removing another slot never moves an option's identity.
+            $mform->addElement('hidden', "slotoption[$i]", 0);
+            $mform->setType("slotoption[$i]", PARAM_INT);
             $mform->addElement('select', "slotsource[$i]", get_string('slotsource', 'mod_kupuhou', $n), $sources);
             $mform->addElement(
                 'filemanager',

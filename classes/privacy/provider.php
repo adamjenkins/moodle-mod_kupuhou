@@ -134,11 +134,17 @@ class provider implements
             'timemodified' => 'privacy:metadata:kupuhou_learner:timemodified',
         ], 'privacy:metadata:kupuhou_learner');
 
+        $collection->add_database_table('kupuhou_version', [
+            'publishedby' => 'privacy:metadata:kupuhou_version:publishedby',
+            'versionnum' => 'privacy:metadata:kupuhou_version:versionnum',
+            'timepublished' => 'privacy:metadata:kupuhou_version:timepublished',
+        ], 'privacy:metadata:kupuhou_version');
+
         return $collection;
     }
 
     /**
-     * Contexts in which the user has any session, answer, playback, progress or learner row.
+     * Contexts in which the user has any session, answer, playback, progress or learner row, or published content.
      *
      * @param int $userid user id
      * @return contextlist
@@ -158,6 +164,17 @@ class provider implements
                 'userid' => $userid,
             ]);
         }
+        $sql = "SELECT ctx.id
+                  FROM {context} ctx
+                  JOIN {course_modules} cm ON cm.id = ctx.instanceid AND ctx.contextlevel = :contextlevel
+                  JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                  JOIN {kupuhou_version} v ON v.kupuhouid = cm.instance
+                 WHERE v.publishedby = :userid";
+        $contextlist->add_from_sql($sql, [
+            'contextlevel' => CONTEXT_MODULE,
+            'modname' => 'kupuhou',
+            'userid' => $userid,
+        ]);
         return $contextlist;
     }
 
@@ -180,10 +197,17 @@ class provider implements
                      WHERE cm.id = :cmid";
             $userlist->add_from_sql('userid', $sql, ['modname' => 'kupuhou', 'cmid' => $context->instanceid]);
         }
+        $sql = "SELECT v.publishedby
+                  FROM {course_modules} cm
+                  JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                  JOIN {kupuhou_version} v ON v.kupuhouid = cm.instance
+                 WHERE cm.id = :cmid AND v.publishedby > 0";
+        $userlist->add_from_sql('publishedby', $sql, ['modname' => 'kupuhou', 'cmid' => $context->instanceid]);
     }
 
     /**
-     * Export the user's sessions (with each card and answer), playback, progress and learner state.
+     * Export the user's sessions (with each card and answer), playback, progress, learner state and the content
+     * versions the user published.
      *
      * @param approved_contextlist $contextlist approved contexts
      * @return void
@@ -227,7 +251,18 @@ class provider implements
 
             $learner = $DB->get_record('kupuhou_learner', ['kupuhouid' => $kupuhouid, 'userid' => $userid]);
 
-            if (!$sessions && !$playback && !$cardprogress && !$learner) {
+            $published = [];
+            $conditions = ['kupuhouid' => $kupuhouid, 'publishedby' => $userid];
+            $rows = $DB->get_records('kupuhou_version', $conditions, 'versionnum ASC, id ASC');
+            foreach ($rows as $row) {
+                $published[] = (object) [
+                    'contentversion' => (int) $row->versionnum,
+                    'published' => $row->timepublished ? transform::datetime($row->timepublished) : null,
+                    'cardcount' => (int) $row->cardcount,
+                ];
+            }
+
+            if (!$sessions && !$playback && !$cardprogress && !$learner && !$published) {
                 continue;
             }
             $data = helper::get_context_data($context, $user);
@@ -255,6 +290,12 @@ class provider implements
                             transform::datetime($learner->completionmet) : null,
                         'cards' => $cardprogress,
                     ]
+                );
+            }
+            if ($published) {
+                writer::with_context($context)->export_data(
+                    [get_string('privacy:path:versions', 'mod_kupuhou')],
+                    (object) ['versions' => $published]
                 );
             }
         }
@@ -329,7 +370,7 @@ class provider implements
     }
 
     /**
-     * Delete every user's data in a context.
+     * Delete every user's data in a context. The content versions stay, with no publisher recorded.
      *
      * @param context $context the context
      * @return void
@@ -344,6 +385,7 @@ class provider implements
         if ($kupuhou) {
             progress::delete_all_user_data($kupuhou);
         }
+        $DB->set_field('kupuhou_version', 'publishedby', 0, ['kupuhouid' => $kupuhouid]);
     }
 
     /**
@@ -380,8 +422,9 @@ class provider implements
 
     /**
      * Delete everything one user recorded in one activity (sessions with their presentations, choices, answers and
-     * playback; summary playback; progress; learner row). No event and no completion update: core's privacy
-     * subsystem deletes the completion data itself.
+     * playback; summary playback; progress; learner row). The content versions the user published stay, with no
+     * publisher recorded. No event and no completion update: core's privacy subsystem deletes the completion data
+     * itself.
      *
      * @param int $kupuhouid activity id
      * @param int $userid user id
@@ -395,6 +438,7 @@ class provider implements
         foreach (['kupuhou_playback', 'kupuhou_response', 'kupuhou_progress', 'kupuhou_learner'] as $table) {
             $DB->delete_records($table, ['kupuhouid' => $kupuhouid, 'userid' => $userid]);
         }
+        $DB->set_field('kupuhou_version', 'publishedby', 0, ['kupuhouid' => $kupuhouid, 'publishedby' => $userid]);
     }
 
     /**

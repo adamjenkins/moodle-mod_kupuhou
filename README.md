@@ -14,9 +14,18 @@ learner answers.
 - Automatic distractors, drawn from optional pools.
 - Versioned content: teachers edit a draft and publish it. Learners keep the
   published version until then.
+  The settings that shape the cards (number of choices, distractor mode, correct
+  recording) also take effect for learners only when the draft is published.
+- Teachers, managers and site administrators always practise in preview, so they leave no learner data.
 - Custom completion ("match every card"). Three reports, with CSV and anonymised
   CSV downloads.
 - Privacy API, backup and restore, course reset, events and scheduled cleanup.
+
+## Known limits
+
+- When a card's correct option reuses the word's own recording, both are served with the same ETag and length,
+  so a learner who reads the browser's network headers can spot the correct option. The activity is practice,
+  not an exam; give the correct option a separate recording to avoid this.
 
 ## Requirements
 

@@ -32,8 +32,9 @@ class csv_writer {
     const BOM = "\xEF\xBB\xBF";
 
     /**
-     * Neutralise a text cell a spreadsheet would run as a formula: a leading = + - @ (or tab or carriage return)
-     * gets an apostrophe in front. Numbers are left alone.
+     * Neutralise a text cell a spreadsheet would run as a formula: a leading = + - @ (also after leading spaces,
+     * tabs, carriage returns or line feeds), or a leading tab or carriage return, gets an apostrophe in front.
+     * Numbers are left alone.
      *
      * @param mixed $value cell value
      * @return string
@@ -49,7 +50,7 @@ class csv_writer {
             return $value ? '1' : '0';
         }
         $text = (string) $value;
-        return preg_match('/^[=+\-@\t\r]/', $text) ? "'" . $text : $text;
+        return preg_match('/^[\t\r]|^[ \t\r\n]*[=+\-@]/', $text) ? "'" . $text : $text;
     }
 
     /**

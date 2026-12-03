@@ -514,6 +514,7 @@ final class importer_test extends \advanced_testcase {
         [$kupuhou, $context, $generator] = $this->setup_activity();
         $one = $generator->create_card($kupuhou, ['cardkey' => '001', 'word' => 'Tahi', 'pool' => 'old', 'notes' => 'Keep']);
         $two = $generator->create_card($kupuhou, ['cardkey' => '002', 'word' => 'Rua']);
+        $oldoptions = array_map(fn($o) => (int) $o->stableid, array_values(content::get_options((int) $one->id)));
         $files = $this->manifest_files($generator, "id,word,image,alt,promptaudio,audio1,audio2,correct\n"
             . "001,Tahi hou,i.png,One,p1.mp3,p1.mp3,x.mp3,1\n"
             . "002,Rua hou,i.png,Two,p2.mp3,x.mp3,p2.mp3,2\n");
@@ -535,6 +536,10 @@ final class importer_test extends \advanced_testcase {
         // Columns the manifest does not have keep the old values.
         $this->assertSame('old', $cards[0]->pool);
         $this->assertSame('Keep', $cards[0]->notes);
+        // The updated card's options keep their stable ids slot by slot.
+        $newoptions = array_map(fn($o) => (int) $o->stableid, array_values(content::get_options((int) $cards[0]->id)));
+        $this->assertCount(2, $newoptions);
+        $this->assertSame(array_slice($oldoptions, 0, 2), $newoptions);
         $this->assertSame((int) $two->id, (int) $cards[1]->id);
         $this->assertSame('Rua', $cards[1]->word);
         $this->assertSame('Rua hou', $cards[2]->word);

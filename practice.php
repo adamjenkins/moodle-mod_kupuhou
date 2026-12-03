@@ -89,6 +89,9 @@ if ((int) $session->sessiontype === engine::TYPE_PREVIEW) {
 } else if (!$learner) {
     redirect($viewurl);
 }
+if (engine::close_if_resume_not_allowed($session, $kupuhou, (int) ($USER->currentlogin ?? 0))) {
+    redirect($viewurl, get_string('resumenotallowed', 'mod_kupuhou'));
+}
 if ((int) $session->status !== engine::STATUS_ACTIVE) {
     if ((int) $session->status === engine::STATUS_FINISHED && (int) $session->sessiontype !== engine::TYPE_PREVIEW) {
         redirect(new moodle_url('/mod/kupuhou/summary.php', ['id' => $cm->id]));

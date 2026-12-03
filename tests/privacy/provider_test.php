@@ -53,10 +53,13 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     private $carol;
     /** @var \stdClass student who only played a recording on the summary of the first activity */
     private $dave;
+    /** @var \stdClass teacher who published the first activity's content (the admin published the second's) */
+    private $erin;
 
     /**
      * Two published activities of two cards each. Alice practises both, Bob the first; Dave only plays a recording
-     * on the first activity's summary; Carol does nothing.
+     * on the first activity's summary; Carol does nothing. Erin, a teacher, published the first activity's content;
+     * the admin published the second's.
      *
      * @return void
      */
@@ -65,13 +68,18 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         /** @var \mod_kupuhou_generator $modgen */
         $modgen = $generator->get_plugin_generator('mod_kupuhou');
         $this->course = $generator->create_course(['summary' => '']);
+        $this->erin = $generator->create_and_enrol($this->course, 'editingteacher');
         $this->setAdminUser();
         foreach (['one', 'two'] as $name) {
             $created = $generator->create_module('kupuhou', ['course' => $this->course->id]);
             $kupuhou = content::get_instance((int) $created->id);
             $modgen->create_card($kupuhou, ['word' => 'kurī', 'transcripts' => ['kurī', 'ngeru', 'manu']]);
             $modgen->create_card($kupuhou, ['word' => 'ngeru', 'transcripts' => ['ngeru', 'kurī', 'manu']]);
+            if ($name === 'one') {
+                $this->setUser($this->erin);
+            }
             $modgen->publish($kupuhou);
+            $this->setAdminUser();
             $this->$name = content::get_instance((int) $created->id);
             $this->$name->cmid = $created->cmid;
         }
@@ -236,12 +244,16 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             array_map('intval', array_values(provider::get_contexts_for_userid((int) $this->dave->id)->get_contextids()))
         );
         $this->assertSame([], array_values(provider::get_contexts_for_userid((int) $this->carol->id)->get_contextids()));
+        $this->assertSame(
+            [(int) $contextone->id],
+            array_map('intval', array_values(provider::get_contexts_for_userid((int) $this->erin->id)->get_contextids()))
+        );
 
         $userlist = new userlist($contextone, 'mod_kupuhou');
         provider::get_users_in_context($userlist);
         $users = array_map('intval', $userlist->get_userids());
         sort($users);
-        $expected = [(int) $this->alice->id, (int) $this->bob->id, (int) $this->dave->id];
+        $expected = [(int) $this->alice->id, (int) $this->bob->id, (int) $this->dave->id, (int) $this->erin->id];
         sort($expected);
         $this->assertSame($expected, $users);
 
@@ -347,5 +359,58 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             'userid' => $this->dave->id]));
         $this->assert_has_rows($this->one, $this->alice);
         $this->assert_has_rows($this->two, $this->alice);
+    }
+
+    /**
+     * The publisher of a content version: found in the context, exported with the versions they published, and on
+     * deletion unlinked from the version (publishedby set to 0) while the content version itself stays.
+     *
+     * @return void
+     */
+    public function test_publisher_of_content_versions(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_data();
+        $contextone = $this->context_of($this->one);
+        $contexttwo = $this->context_of($this->two);
+        $versionone = (int) $this->one->currentversionid;
+        $this->assertSame((int) $this->erin->id, (int) $DB->get_field('kupuhou_version', 'publishedby', ['id' => $versionone]));
+
+        // Export: Erin's versions, under their own path, and nothing else of hers.
+        $this->export_context_data_for_user((int) $this->erin->id, $contextone, 'mod_kupuhou');
+        $writer = writer::with_context($contextone);
+        $this->assertTrue($writer->has_any_data());
+        $data = $writer->get_data([get_string('privacy:path:versions', 'mod_kupuhou')]);
+        $this->assertCount(1, $data->versions);
+        $this->assertSame(1, $data->versions[0]->contentversion);
+        $this->assertSame(2, $data->versions[0]->cardcount);
+        $this->assertNotNull($data->versions[0]->published);
+        $this->assertEmpty($writer->get_data([get_string('privacy:path:sessions', 'mod_kupuhou')]));
+
+        // Delete for one user: the version stays, with no publisher; the admin's version of the other activity keeps its.
+        $contextlist = new approved_contextlist($this->erin, 'mod_kupuhou', [$contextone->id]);
+        provider::delete_data_for_user($contextlist);
+        $this->assertSame(0, (int) $DB->get_field('kupuhou_version', 'publishedby', ['id' => $versionone]));
+        $this->assertSame(1, (int) $DB->get_field('kupuhou_version', 'versionnum', ['id' => $versionone]));
+        $this->assertCount(2, content::get_cards($versionone));
+        $this->assertSame([], array_values(provider::get_contexts_for_userid((int) $this->erin->id)->get_contextids()));
+        $versiontwo = (int) $this->two->currentversionid;
+        $adminid = (int) get_admin()->id;
+        $this->assertSame($adminid, (int) $DB->get_field('kupuhou_version', 'publishedby', ['id' => $versiontwo]));
+        $this->assert_has_rows($this->one, $this->alice);
+
+        // Delete for a list of users in the second activity: the admin is unlinked too.
+        $userlist = new userlist($contexttwo, 'mod_kupuhou');
+        provider::get_users_in_context($userlist);
+        $this->assertContains($adminid, array_map('intval', $userlist->get_userids()));
+        provider::delete_data_for_users(new approved_userlist($contexttwo, 'mod_kupuhou', [$adminid]));
+        $this->assertSame(0, (int) $DB->get_field('kupuhou_version', 'publishedby', ['id' => $versiontwo]));
+        $this->assert_has_rows($this->two, $this->alice);
+
+        // Delete for everyone in a context also unlinks the publisher.
+        $DB->set_field('kupuhou_version', 'publishedby', $this->erin->id, ['id' => $versionone]);
+        provider::delete_data_for_all_users_in_context($contextone);
+        $this->assertSame(0, (int) $DB->get_field('kupuhou_version', 'publishedby', ['id' => $versionone]));
+        $this->assertCount(2, content::get_cards($versionone));
     }
 }

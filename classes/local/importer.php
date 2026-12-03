@@ -1222,7 +1222,7 @@ final class importer {
                     $primarybypath[$primary] = $stableid;
                 }
                 $written[$index] = ['id' => $cardid, 'stableid' => $stableid, 'primary' => $primary, 'alt' => $alt,
-                    'auto' => $auto];
+                    'auto' => $auto, 'oldid' => $old ? (int) $old->id : 0];
             }
 
             // Pass 2: options of manual cards, reusing recordings that are already stored.
@@ -1231,6 +1231,8 @@ final class importer {
                 if ($info['auto']) {
                     continue;
                 }
+                // An updated card keeps its options' stable ids, slot by slot.
+                $oldoptions = $info['oldid'] ? array_values(content::get_options($info['oldid'])) : [];
                 foreach ($card['options'] as $o => $option) {
                     $path = $option['audio'];
                     $record = (object) [
@@ -1249,6 +1251,9 @@ final class importer {
                         $record->sourcestableid = $primarybypath[$path];
                     }
                     $optionid = content::create_option((int) $info['id'], $record);
+                    if (isset($oldoptions[$o])) {
+                        $DB->set_field('kupuhou_option', 'stableid', (int) $oldoptions[$o]->stableid, ['id' => $optionid]);
+                    }
                     if ($record->source === content::SOURCE_OWN) {
                         content::save_file_from_stored_file($context, content::AREA_OPTION, $optionid, $files[$path]);
                     }

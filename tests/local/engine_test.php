@@ -99,8 +99,16 @@ final class engine_test extends \advanced_testcase {
         foreach ($presentations as $pres) {
             $this->choices_of((int) $pres->id);
         }
-        // Starting again abandons the old session.
+        // A repeated Start before anything happened (a double click) reuses the session.
+        $repeat = engine::start_session($this->kupuhou, $this->context, (int) $this->student->id, engine::TYPE_FULL);
+        $this->assertSame((int) $session->id, (int) $repeat->id);
+        $this->assertSame(engine::STATUS_ACTIVE, (int) engine::get_session((int) $session->id)->status);
+        // Once the learner has answered, starting again abandons the old session.
+        $first = array_values($presentations)[0];
+        [$right] = $this->choices_of((int) $first->id);
+        engine::submit($session, $this->kupuhou, $this->context, (int) $first->id, $right, 'start1');
         $second = engine::start_session($this->kupuhou, $this->context, (int) $this->student->id, engine::TYPE_FULL);
+        $this->assertNotSame((int) $session->id, (int) $second->id);
         $this->assertSame(engine::STATUS_ABANDONED, (int) engine::get_session((int) $session->id)->status);
         $this->assertSame((int) $second->id, (int) engine::get_active_session(
             $this->kupuhou,
@@ -292,5 +300,152 @@ final class engine_test extends \advanced_testcase {
             'play1'
         ));
         $this->assertSame(1, $DB->count_records('kupuhou_playback', ['userid' => $userid]));
+    }
+
+    /**
+     * Staff who can manage the cards never practise as learners, even when they hold the practise capability.
+     *
+     * @return void
+     */
+    public function test_staff_are_not_learners(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_activity(2);
+        $teacherrole = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('mod/kupuhou:practise', CAP_ALLOW, $teacherrole, $this->context->id);
+        $this->setUser($this->teacher);
+        $this->assertTrue(has_capability('mod/kupuhou:practise', $this->context));
+        $this->assertFalse(engine::is_learner($this->context));
+        $this->assertTrue(engine::can_preview($this->context));
+        $this->setAdminUser();
+        $this->assertFalse(engine::is_learner($this->context));
+        $this->setUser($this->student);
+        $this->assertTrue(engine::is_learner($this->context));
+    }
+
+    /**
+     * Content settings changed after publishing wait for the next publish: sessions keep the published ones,
+     * the draft shows a change, and publishing runs the usual checks.
+     *
+     * @return void
+     */
+    public function test_content_settings_apply_through_publish(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_activity(3, ['numoptions' => 3]);
+        $this->assertFalse(content::settings_pending($this->kupuhou));
+        // Switch to automatic distractors with six options: three cards cannot supply five distractors.
+        $DB->update_record('kupuhou', (object) [
+            'id' => $this->kupuhou->id,
+            'distractormode' => content::DISTRACTORS_AUTO,
+            'numoptions' => 6,
+        ]);
+        $kupuhou = content::get_instance((int) $this->kupuhou->id);
+        $this->assertTrue(content::settings_pending($kupuhou));
+        $this->assertTrue(content::draft_has_changes($this->context, $kupuhou));
+
+        $session = engine::start_session($kupuhou, $this->context, (int) $this->student->id, engine::TYPE_FULL);
+        $settings = engine::session_settings($session);
+        $this->assertSame(content::DISTRACTORS_MANUAL, (int) $settings->distractormode);
+        $this->assertSame(3, (int) $settings->numoptions);
+        foreach (engine::get_presentations((int) $session->id) as $pres) {
+            $this->assertSame(3, $DB->count_records('kupuhou_choice', ['presid' => $pres->id]));
+            $this->choices_of((int) $pres->id);
+        }
+
+        $draft = content::get_draft_version($this->context, $kupuhou);
+        $problems = content::version_problems($this->context, $kupuhou, (int) $draft->id);
+        $this->assertNotEmpty($problems['cards']);
+        try {
+            content::publish($this->context, $kupuhou);
+            $this->fail('Publishing settings the cards cannot satisfy must be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('errorcannotpublish', $e->errorcode);
+        }
+        $stillpublished = (int) content::get_instance((int) $kupuhou->id)->currentversionid;
+        $this->assertSame((int) $this->kupuhou->currentversionid, $stillpublished);
+    }
+
+    /**
+     * An automatic-mode activity: sessions get the configured number of choices, the correct one being the card's
+     * own recording; switching to manual later does not empty the published sessions' choices.
+     *
+     * @return void
+     */
+    public function test_automatic_mode_session(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_activity(4, ['distractormode' => content::DISTRACTORS_AUTO, 'numoptions' => 3]);
+        $session = engine::start_session($this->kupuhou, $this->context, (int) $this->student->id, engine::TYPE_FULL);
+        $presentations = engine::get_presentations((int) $session->id);
+        $this->assertCount(4, $presentations);
+        foreach ($presentations as $pres) {
+            $choices = $DB->get_records('kupuhou_choice', ['presid' => $pres->id]);
+            $this->assertCount(3, $choices);
+            $correct = array_values(array_filter($choices, fn($c) => (int) $c->iscorrect === 1));
+            $this->assertCount(1, $correct);
+            $this->assertSame(engine::KIND_PRIMARY, (int) $correct[0]->kind);
+            $this->assertSame((int) $pres->stableid, (int) $correct[0]->sourcestableid);
+            foreach ($choices as $choice) {
+                if (!(int) $choice->iscorrect) {
+                    $this->assertSame(engine::KIND_DISTRACTOR, (int) $choice->kind);
+                    $this->assertNotSame((int) $pres->stableid, (int) $choice->sourcestableid);
+                }
+            }
+        }
+        $firstid = (int) array_values($presentations)[0]->id;
+        [$right] = $this->choices_of($firstid);
+        $result = engine::submit($session, $this->kupuhou, $this->context, $firstid, $right, 'a1');
+        $this->assertTrue((bool) $result['correct']);
+
+        // Automatic to manual: the cards have no authored options, so the published version keeps automatic.
+        $DB->set_field('kupuhou', 'distractormode', content::DISTRACTORS_MANUAL, ['id' => $this->kupuhou->id]);
+        $kupuhou = content::get_instance((int) $this->kupuhou->id);
+        $other = $this->getDataGenerator()->create_and_enrol(get_course($kupuhou->course), 'student');
+        $session = engine::start_session($kupuhou, $this->context, (int) $other->id, engine::TYPE_FULL);
+        foreach (engine::get_presentations((int) $session->id) as $pres) {
+            $this->assertSame(3, $DB->count_records('kupuhou_choice', ['presid' => $pres->id]));
+        }
+    }
+
+    /**
+     * make_choices() refuses to build fewer choices than required instead of presenting fewer.
+     *
+     * @return void
+     */
+    public function test_make_choices_refuses_too_few(): void {
+        $this->resetAfterTest();
+        $this->setup_activity(3, ['distractormode' => content::DISTRACTORS_AUTO, 'numoptions' => 3]);
+        $cards = content::get_cards((int) $this->kupuhou->currentversionid);
+        $bystable = [];
+        foreach ($cards as $card) {
+            $bystable[(int) $card->stableid] = $card;
+        }
+        $card = reset($cards);
+        $settings = (object) ['distractormode' => content::DISTRACTORS_AUTO, 'numoptions' => 6, 'correctsource' => 0,
+            'shuffleoptions' => 1];
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('errornotenoughchoices', 'mod_kupuhou', 6));
+        engine::make_choices($this->context, $card, [], $cards, $bystable, $settings);
+    }
+
+    /**
+     * With resuming off, an unfinished session from an earlier login is closed; during its own login it continues.
+     *
+     * @return void
+     */
+    public function test_resume_not_allowed(): void {
+        $this->resetAfterTest();
+        $this->setup_activity(2, ['allowresume' => 0]);
+        $session = engine::start_session($this->kupuhou, $this->context, (int) $this->student->id, engine::TYPE_FULL);
+        $created = (int) $session->timecreated;
+        $this->assertFalse(engine::close_if_resume_not_allowed($session, $this->kupuhou, $created));
+        $this->assertSame(engine::STATUS_ACTIVE, (int) engine::get_session((int) $session->id)->status);
+        $this->assertTrue(engine::close_if_resume_not_allowed($session, $this->kupuhou, $created + 10));
+        $this->assertSame(engine::STATUS_ABANDONED, (int) engine::get_session((int) $session->id)->status);
+
+        $this->kupuhou->allowresume = 1;
+        $session = engine::start_session($this->kupuhou, $this->context, (int) $this->student->id, engine::TYPE_FULL);
+        $this->assertFalse(engine::close_if_resume_not_allowed($session, $this->kupuhou, (int) $session->timecreated + 10));
     }
 }

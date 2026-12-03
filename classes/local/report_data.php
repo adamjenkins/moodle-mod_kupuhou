@@ -1151,7 +1151,8 @@ class report_data {
                 'attempts' => (int) $row->attempts,
                 'playprimary' => $plays[(int) $row->id][engine::PLAY_PRIMARY] ?? 0,
                 'playsecondary' => $plays[(int) $row->id][engine::PLAY_SECONDARY] ?? 0,
-                'skipped' => (bool) $row->skipped,
+                // Skipped means left without any answer; an attempted but unmatched card is not skipped.
+                'skipped' => $row->skipped && (int) $row->attempts === 0,
                 'firstseen' => (int) $row->firstseen,
                 'matched' => (int) $row->matched,
             ];

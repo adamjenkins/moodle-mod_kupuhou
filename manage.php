@@ -45,21 +45,6 @@ $PAGE->set_url($baseurl);
 $PAGE->set_title(format_string($kupuhou->name));
 $PAGE->set_heading(format_string($course->fullname));
 
-/**
- * A card of this activity's draft, or an exception.
- *
- * @param int $cardid card id
- * @param stdClass $draft draft version
- * @return stdClass
- */
-function kupuhou_manage_draft_card(int $cardid, stdClass $draft): stdClass {
-    $card = content::get_card($cardid);
-    if ((int) $card->versionid !== (int) $draft->id) {
-        throw new moodle_exception('invalidrecord', 'error');
-    }
-    return $card;
-}
-
 $draft = content::get_draft_version($context, $kupuhou);
 
 if ($action !== '') {
@@ -69,12 +54,12 @@ if ($action !== '') {
 switch ($action) {
     case 'moveup':
     case 'movedown':
-        kupuhou_manage_draft_card($cardid, $draft);
+        content::get_draft_card($cardid, $draft);
         content::move_card($cardid, $action === 'moveup' ? -1 : 1);
         redirect($baseurl);
         break;
     case 'duplicate':
-        kupuhou_manage_draft_card($cardid, $draft);
+        content::get_draft_card($cardid, $draft);
         content::duplicate_card($context, $cardid);
         redirect($baseurl, get_string('cardduplicated', 'mod_kupuhou'), null, notification::NOTIFY_SUCCESS);
         break;
@@ -86,7 +71,7 @@ switch ($action) {
             redirect($baseurl, get_string('nocardsselected', 'mod_kupuhou'), null, notification::NOTIFY_WARNING);
         }
         foreach ($ids as $deleteid) {
-            kupuhou_manage_draft_card($deleteid, $draft);
+            content::get_draft_card($deleteid, $draft);
         }
         if ($confirm) {
             content::delete_cards($context, $ids);
@@ -225,6 +210,7 @@ $data = [
     'publishedversion' => $current ? (int) $current->versionnum : 0,
     'publishedcount' => $current ? (int) $current->cardcount : 0,
     'haschanges' => content::draft_has_changes($context, $kupuhou),
+    'settingspending' => content::settings_pending($kupuhou),
     'discardurl' => (new moodle_url($baseurl, ['action' => 'discard', 'sesskey' => sesskey()]))->out(false),
     'publishurl' => (new moodle_url($baseurl, ['action' => 'publish', 'sesskey' => sesskey()]))->out(false),
 ];

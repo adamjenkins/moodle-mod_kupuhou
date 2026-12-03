@@ -57,9 +57,9 @@ class cleanup extends \core\task\scheduled_task {
      */
     public function execute() {
         $previews = $this->delete_old_previews(time() - self::PREVIEW_LIFETIME);
-        mtrace('mod_kupuhou: deleted ' . $previews . ' old preview session(s).');
+        mtrace(get_string('cleanupdeletedpreviews', 'mod_kupuhou', $previews));
         $versions = $this->delete_unused_versions();
-        mtrace('mod_kupuhou: deleted ' . $versions . ' unused retired version(s).');
+        mtrace(get_string('cleanupdeletedversions', 'mod_kupuhou', $versions));
     }
 
     /**

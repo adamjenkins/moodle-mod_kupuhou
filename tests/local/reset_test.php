@@ -192,7 +192,7 @@ final class reset_test extends \advanced_testcase {
         $this->assertSame($ids, learner_reset::affected_users($this->kupuhou));
 
         $sink = $this->redirectEvents();
-        $reset = learner_reset::reset_all($this->kupuhou, $this->context);
+        $reset = learner_reset::reset_all($this->kupuhou, $this->context, $this->cm);
         $events = array_values(array_filter(
             $sink->get_events(),
             fn($event) => $event instanceof \mod_kupuhou\event\progress_reset
@@ -244,5 +244,38 @@ final class reset_test extends \advanced_testcase {
         $generator->create_group_member(['groupid' => $group1->id, 'userid' => $noneditor->id]);
         $this->setUser($noneditor);
         $this->assertFalse(learner_reset::can_reset_user($this->kupuhou, $this->cm, $this->context, (int) $student1->id));
+    }
+
+    /**
+     * In separate groups, "reset all" by staff without accessallgroups resets only the learners of their groups.
+     *
+     * @return void
+     */
+    public function test_reset_all_respects_separate_groups(): void {
+        global $DB;
+        $this->setup_activity(SEPARATEGROUPS);
+        $generator = $this->getDataGenerator();
+        $group1 = $generator->create_group(['courseid' => $this->course->id]);
+        $group2 = $generator->create_group(['courseid' => $this->course->id]);
+        $student1 = $generator->create_and_enrol($this->course, 'student');
+        $student2 = $generator->create_and_enrol($this->course, 'student');
+        $teacher = $generator->create_and_enrol($this->course, 'editingteacher');
+        $generator->create_group_member(['groupid' => $group1->id, 'userid' => $student1->id]);
+        $generator->create_group_member(['groupid' => $group2->id, 'userid' => $student2->id]);
+        $generator->create_group_member(['groupid' => $group1->id, 'userid' => $teacher->id]);
+        $this->practise($student1);
+        $this->practise($student2);
+
+        $roleid = (int) $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $roleid, $this->context->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->setUser($teacher);
+        $this->assertSame([(int) $student1->id], learner_reset::resettable_users($this->kupuhou, $this->cm, $this->context));
+        $this->assertSame([(int) $student1->id], learner_reset::reset_all($this->kupuhou, $this->context, $this->cm));
+        foreach ($this->counts((int) $student1->id) as $table => $count) {
+            $this->assertSame(0, $count, $table);
+        }
+        $kept = array_sum($this->counts((int) $student2->id));
+        $this->assertGreaterThan(0, $kept);
     }
 }

@@ -235,4 +235,24 @@ final class content_test extends \advanced_testcase {
         $this->assertCount(3, content::get_options($copyid));
         $this->assertNotNull(content::get_file($context, content::AREA_IMAGE, $copyid));
     }
+
+    /**
+     * An ISO-BMFF ('ftyp') file is m4a only when its major brand is an audio brand; video and HEIC/HEIF/AVIF image
+     * brands are refused.
+     *
+     * @return void
+     */
+    public function test_sniff_iso_bmff_brands(): void {
+        foreach (['M4A ', 'M4B ', 'M4P ', 'F4A ', 'F4B '] as $brand) {
+            $head = "\x00\x00\x00\x20ftyp" . $brand . "\x00\x00\x00\x00isom";
+            $this->assertSame('m4a', content::sniff_media_type($head), $brand);
+        }
+        $refused = ['mp41', 'mp42', 'isom', 'avc1', 'qt  ', 'M4V ', 'heic', 'heix', 'hevc', 'mif1', 'msf1', 'avif'];
+        foreach ($refused as $brand) {
+            $head = "\x00\x00\x00\x20ftyp" . $brand . "\x00\x00\x00\x00M4A ";
+            $this->assertNull(content::sniff_media_type($head), $brand);
+        }
+        // A file cut short after 'ftyp' is not m4a either.
+        $this->assertNull(content::sniff_media_type("\x00\x00\x00\x20ftyp"));
+    }
 }

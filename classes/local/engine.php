@@ -66,13 +66,21 @@ final class engine {
     /**
      * Whether the user practises as a learner (records learner data) in this context.
      *
+     * Anyone who can manage the cards (teachers, managers, site administrators) previews instead, even when they
+     * also hold the practise capability, so trying the activity never creates learner data.
+     *
      * @param context_module $context module context
      * @param int|null $userid user (default current)
      * @return bool
      */
     public static function is_learner(context_module $context, ?int $userid = null): bool {
-        return isloggedin() && has_capability('mod/kupuhou:practise', $context, $userid)
-            && !is_guest($context, $userid);
+        if (!isloggedin() || is_guest($context, $userid)) {
+            return false;
+        }
+        if (has_capability('mod/kupuhou:managecards', $context, $userid)) {
+            return false;
+        }
+        return has_capability('mod/kupuhou:practise', $context, $userid);
     }
 
     /**
@@ -146,7 +154,11 @@ final class engine {
                 throw new moodle_exception('errornocontent', 'mod_kupuhou');
             }
             $versionid = (int) $version->id;
+        } else {
+            $version = content::get_version($versionid);
         }
+        // A published version keeps the content settings it was published with; the draft follows the activity.
+        $versionsettings = content::version_settings($kupuhou, $version);
         $cards = content::get_cards($versionid);
         $basesessionid = 0;
         if ($type === self::TYPE_REVISION) {
@@ -173,6 +185,12 @@ final class engine {
             if ($type === self::TYPE_PREVIEW) {
                 self::delete_previews($kupuhou, $userid);
             } else {
+                // A repeated Start (double click, resent form) reuses the session it has just created.
+                $unused = self::unused_active_session($kupuhou, $userid, $type, $versionid, (bool) $textsupport);
+                if ($unused) {
+                    $transaction->allow_commit();
+                    return self::get_session((int) $unused->id);
+                }
                 $DB->set_field_select(
                     'kupuhou_session',
                     'status',
@@ -182,7 +200,7 @@ final class engine {
                 );
             }
             $now = time();
-            $settings = self::behaviour_settings($kupuhou);
+            $settings = self::behaviour_settings($versionsettings);
             $session = (object) [
                 'kupuhouid' => $kupuhou->id,
                 'userid' => $userid,
@@ -199,7 +217,7 @@ final class engine {
                 'timefinished' => 0,
             ];
             $session->id = $DB->insert_record('kupuhou_session', $session);
-            self::build_presentations($session, $kupuhou, $context, $cards, $versionid);
+            self::build_presentations($session, $versionsettings, $context, $cards, $versionid);
             $transaction->allow_commit();
         } finally {
             $lock->release();
@@ -213,6 +231,71 @@ final class engine {
             ])->trigger();
         }
         return self::get_session((int) $session->id);
+    }
+
+    /**
+     * The learner's active session of a type that nothing has happened in yet (no answer, no playback, still on
+     * the first card), when it practises the same version with the same text support.
+     *
+     * @param stdClass $kupuhou activity record
+     * @param int $userid user
+     * @param int $type TYPE_*
+     * @param int $versionid version
+     * @param bool $textsupport written-word practice alternative
+     * @return stdClass|null the session
+     */
+    private static function unused_active_session(
+        stdClass $kupuhou,
+        int $userid,
+        int $type,
+        int $versionid,
+        bool $textsupport
+    ): ?stdClass {
+        global $DB;
+        $params = [
+            'kupuhouid' => $kupuhou->id,
+            'userid' => $userid,
+            'sessiontype' => $type,
+            'status' => self::STATUS_ACTIVE,
+            'versionid' => $versionid,
+            'textsupport' => $textsupport ? 1 : 0,
+            'position' => 0,
+        ];
+        foreach ($DB->get_records('kupuhou_session', $params, 'id DESC') as $session) {
+            $used = $DB->record_exists('kupuhou_response', ['sessionid' => $session->id])
+                || $DB->record_exists('kupuhou_playback', ['sessionid' => $session->id]);
+            if (!$used) {
+                return $session;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Close a learner's unfinished session from an earlier visit when the activity does not allow resuming.
+     *
+     * A visit is a Moodle login: the session can be continued (page reloads included) during the login it was
+     * started in, never after logging in again.
+     *
+     * @param stdClass $session session record
+     * @param stdClass $kupuhou activity record
+     * @param int $logintime the user's current login time ($USER->currentlogin)
+     * @return bool true when the session was closed
+     */
+    public static function close_if_resume_not_allowed(stdClass $session, stdClass $kupuhou, int $logintime): bool {
+        global $DB;
+        if (!empty($kupuhou->allowresume) || (int) $session->sessiontype === self::TYPE_PREVIEW) {
+            return false;
+        }
+        if ((int) $session->status !== self::STATUS_ACTIVE || (int) $session->timecreated >= $logintime) {
+            return false;
+        }
+        $DB->update_record('kupuhou_session', (object) [
+            'id' => $session->id,
+            'status' => self::STATUS_ABANDONED,
+            'timemodified' => time(),
+        ]);
+        return true;
     }
 
     /**
@@ -349,6 +432,10 @@ final class engine {
                     'iscorrect' => 0,
                 ];
             }
+            if (count($choices) < $need + 1) {
+                // Fewer distractors than the published settings require: refuse rather than present fewer options.
+                throw new moodle_exception('errornotenoughchoices', 'mod_kupuhou', '', $need + 1);
+            }
             // Generated options never keep the correct one first: always shuffle them.
             shuffle($choices);
             return $choices;
@@ -373,6 +460,10 @@ final class engine {
                 'label' => self::label_for($label),
                 'iscorrect' => empty($option->iscorrect) ? 0 : 1,
             ];
+        }
+        $correct = count(array_filter($choices, fn($c) => !empty($c->iscorrect)));
+        if (count($choices) < content::MIN_OPTIONS || $correct !== 1) {
+            throw new moodle_exception('errornotenoughchoices', 'mod_kupuhou', '', content::MIN_OPTIONS);
         }
         if (!empty($settings->shuffleoptions)) {
             shuffle($choices);

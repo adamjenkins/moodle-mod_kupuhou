@@ -78,14 +78,42 @@ class learner_reset {
     }
 
     /**
-     * Reset every learner of the activity: delete all learner data (staff previews too), re-evaluate Moodle
-     * completion, and log one progress_reset event per affected learner.
+     * The learners with data the current user may reset: everyone with data when they see all groups, otherwise
+     * only the learners of their groups (the per-learner rule of {@see self::can_reset_user()}).
+     *
+     * @param stdClass $kupuhou activity record
+     * @param \cm_info|stdClass $cm course module
+     * @param context_module $context module context
+     * @return int[] user ids
+     */
+    public static function resettable_users(stdClass $kupuhou, $cm, context_module $context): array {
+        $filter = report_filter::create($kupuhou, $cm, $context);
+        $affected = self::affected_users($kupuhou);
+        if ($filter->sees_all_groups()) {
+            return $affected;
+        }
+        return array_values(array_filter($affected, fn($userid) => self::can_reset_user($kupuhou, $cm, $context, $userid)));
+    }
+
+    /**
+     * Reset every learner of the activity the current user may reset: delete their learner data, re-evaluate Moodle
+     * completion, and log one progress_reset event per affected learner. With all groups visible this deletes all
+     * learner data (staff previews too); with separate groups only the learners of the user's groups are reset.
      *
      * @param stdClass $kupuhou activity record
      * @param context_module $context module context
+     * @param \cm_info|stdClass $cm course module
      * @return int[] ids of the learners whose data was removed
      */
-    public static function reset_all(stdClass $kupuhou, context_module $context): array {
+    public static function reset_all(stdClass $kupuhou, context_module $context, $cm): array {
+        $filter = report_filter::create($kupuhou, $cm, $context);
+        if (!$filter->sees_all_groups()) {
+            $users = self::resettable_users($kupuhou, $cm, $context);
+            foreach ($users as $userid) {
+                progress::reset_user($kupuhou, $context, $userid);
+            }
+            return $users;
+        }
         $affected = self::affected_users($kupuhou);
         progress::delete_all_user_data($kupuhou);
         progress::reevaluate_all($kupuhou, $context);

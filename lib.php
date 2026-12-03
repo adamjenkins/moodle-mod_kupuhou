@@ -269,8 +269,32 @@ function kupuhou_pluginfile($course, $cm, $context, $filearea, $args, $forcedown
     }
     require_course_login($course, true, $cm);
     require_capability('mod/kupuhou:view', $context);
-    if (count($args) < 2) {
+    $target = kupuhou_pluginfile_target($cm, $context, $filearea, $args);
+    if (!$target) {
         return false;
+    }
+    [$file, $lifetime, $download, $sendoptions] = $target;
+    send_stored_file($file, $lifetime, 0, $forcedownload || $download, $sendoptions + $options);
+    return true;
+}
+
+/**
+ * The file kupuhou_pluginfile() serves for a request of the current user, after the course login and view checks.
+ *
+ * Card media is served to anyone who may view the activity, except option and alternative recordings and draft
+ * cards, which only staff reach. A choice's recording ("choice" area, item = choice id) is served only to the owner
+ * of the session it belongs to; it is looked up from the choice, so its URL does not reveal which recording it is.
+ *
+ * @param stdClass|cm_info $cm course module
+ * @param context $context module context
+ * @param string $filearea file area
+ * @param array $args remaining path (item id, file name)
+ * @return array|null [stored_file, cache lifetime, force download, send options], or null when refused or not found
+ */
+function kupuhou_pluginfile_target($cm, $context, string $filearea, array $args): ?array {
+    global $DB, $USER;
+    if (count($args) < 2) {
+        return null;
     }
     $itemid = (int) array_shift($args);
     $filename = array_pop($args);
@@ -279,22 +303,19 @@ function kupuhou_pluginfile($course, $cm, $context, $filearea, $args, $forcedown
     if ($filearea === 'choice') {
         $choice = $DB->get_record('kupuhou_choice', ['id' => $itemid]);
         if (!$choice) {
-            return false;
+            return null;
         }
         $session = $DB->get_record('kupuhou_session', ['id' => $choice->sessionid]);
         if (!$session || (int) $session->userid !== (int) $USER->id || (int) $session->kupuhouid !== (int) $cm->instance) {
-            return false;
+            return null;
         }
         $file = content::get_file($context, $choice->filearea, (int) $choice->fileitemid);
         if (!$file) {
-            return false;
+            return null;
         }
         // Not cached by shared caches: the URL names a session, not a recording.
-        send_stored_file($file, 0, 0, false, ['filename' => 'audio.' . pathinfo(
-            $file->get_filename(),
-            PATHINFO_EXTENSION
-        )] + $options);
-        return true;
+        $extension = pathinfo($file->get_filename(), PATHINFO_EXTENSION);
+        return [$file, 0, false, ['filename' => 'audio.' . $extension]];
     }
 
     if (
@@ -305,32 +326,28 @@ function kupuhou_pluginfile($course, $cm, $context, $filearea, $args, $forcedown
             )
     ) {
         // Learners reach option recordings only through their own session's choices.
-        return false;
+        return null;
     }
     if ($itemid > 0 && in_array($filearea, [content::AREA_IMAGE, content::AREA_PRIMARY], true)) {
         // A learner sees only cards of the published version (and retired ones of their own sessions).
         if (!has_any_capability(['mod/kupuhou:managecards', 'mod/kupuhou:viewreports'], $context)) {
             $card = $DB->get_record('kupuhou_card', ['id' => $itemid, 'kupuhouid' => $cm->instance]);
             if (!$card) {
-                return false;
+                return null;
             }
             $version = $DB->get_record('kupuhou_version', ['id' => $card->versionid]);
             if (!$version || (int) $version->status === content::STATUS_DRAFT) {
-                return false;
+                return null;
             }
         }
     }
     $file = $fs->get_file($context->id, 'mod_kupuhou', $filearea, $itemid, '/', $filename);
     if (!$file || $file->is_directory()) {
-        return false;
+        return null;
     }
     $ext = strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
     $types = content::area_kind($filearea) === 'image' ? content::IMAGE_TYPES : content::AUDIO_TYPES;
-    if (!in_array($ext, $types, true)) {
-        $forcedownload = true;
-    }
-    send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
-    return true;
+    return [$file, DAYSECS, !in_array($ext, $types, true), []];
 }
 
 /**

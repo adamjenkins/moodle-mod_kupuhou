@@ -108,8 +108,10 @@ if ($data = $form->get_data()) {
         }
     }
 
-    // Authored options: one per used slot, in slot order. Existing options keep their identity by position.
-    $existing = array_values(content::get_options($savedid));
+    // Authored options: one per used slot, in slot order. Each slot keeps the option it was loaded with (its
+    // stable id), checked against the card's own options; a slot without one creates a new option.
+    $existing = content::get_options($savedid);
+    $kept = [];
     $position = 0;
     $correctslot = (int) ($data->correctslot ?? -1);
     for ($i = 0; $i < content::MAX_OPTIONS; $i++) {
@@ -124,12 +126,14 @@ if ($data = $form->get_data()) {
             'sourcestableid' => (int) $source === content::SOURCE_CARD ? (int) ($data->slotcard[$i] ?? 0) : 0,
             'transcript' => $data->slottranscript[$i] ?? '',
         ];
-        if (isset($existing[$position])) {
-            $optionid = (int) $existing[$position]->id;
+        $slotoption = (int) ($data->slotoption[$i] ?? 0);
+        if ($slotoption && isset($existing[$slotoption]) && !isset($kept[$slotoption])) {
+            $optionid = $slotoption;
             content::update_option($optionid, $option);
         } else {
             $optionid = content::create_option($savedid, $option);
         }
+        $kept[$optionid] = true;
         try {
             if ((int) $source === content::SOURCE_OWN) {
                 content::save_file_from_draft($context, content::AREA_OPTION, $optionid, (int) ($data->slotfile[$i] ?? 0));
@@ -141,8 +145,10 @@ if ($data = $form->get_data()) {
         }
         $position++;
     }
-    for ($j = $position; $j < count($existing); $j++) {
-        content::delete_option($context, (int) $existing[$j]->id);
+    foreach ($existing as $old) {
+        if (!isset($kept[(int) $old->id])) {
+            content::delete_option($context, (int) $old->id);
+        }
     }
 
     if ($warnings) {
@@ -180,6 +186,7 @@ $defaults['altaudio'] = content::prepare_draft($card ? $context : null, content:
 $numoptions = max(content::MIN_OPTIONS, min(content::MAX_OPTIONS, (int) $kupuhou->numoptions));
 for ($i = 0; $i < content::MAX_OPTIONS; $i++) {
     $option = $options[$i] ?? null;
+    $defaults["slotoption[$i]"] = $option ? (int) $option->id : 0;
     if ($option) {
         $defaults["slotsource[$i]"] = (string) (int) $option->source;
         $defaults["slotcard[$i]"] = (int) $option->sourcestableid;

@@ -53,13 +53,13 @@ $PAGE->activityheader->disable();
 
 if ($all) {
     $returnurl = new moodle_url('/mod/kupuhou/report.php', ['id' => $cm->id, 'view' => 'learners']);
-    $affected = learner_reset::affected_users($kupuhou);
+    $affected = learner_reset::resettable_users($kupuhou, $cm, $context);
     if ($confirm) {
         require_sesskey();
         if (!optional_param('understood', 0, PARAM_BOOL)) {
             redirect($url, get_string('reset_allnotticked', 'mod_kupuhou'), null, \core\output\notification::NOTIFY_ERROR);
         }
-        $affected = learner_reset::reset_all($kupuhou, $context);
+        $affected = learner_reset::reset_all($kupuhou, $context, $cm);
         redirect(
             $returnurl,
             get_string('reset_alldone', 'mod_kupuhou', count($affected)),

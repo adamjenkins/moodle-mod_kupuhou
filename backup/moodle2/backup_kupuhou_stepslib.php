@@ -153,8 +153,10 @@ class backup_kupuhou_activity_structure_step extends backup_activity_structure_s
             $learner->set_source_table('kupuhou_learner', ['kupuhouid' => backup::VAR_PARENTID], 'id ASC');
         }
 
-        // Id annotations.
-        $version->annotate_ids('user', 'publishedby');
+        // Id annotations. The publisher is user data: annotated only when users are included.
+        if ($userinfo) {
+            $version->annotate_ids('user', 'publishedby');
+        }
         $session->annotate_ids('user', 'userid');
         $response->annotate_ids('user', 'userid');
         $playback->annotate_ids('user', 'userid');

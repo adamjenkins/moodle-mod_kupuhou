@@ -50,6 +50,9 @@ abstract class session_api extends external_api {
         self::validate_context($context);
         require_capability('mod/kupuhou:view', $context);
         engine::require_own_session($session, $kupuhou, (int) $USER->id, $mustbeactive);
+        if ($mustbeactive && engine::close_if_resume_not_allowed($session, $kupuhou, (int) ($USER->currentlogin ?? 0))) {
+            throw new moodle_exception('resumenotallowed', 'mod_kupuhou');
+        }
         if ((int) $session->sessiontype === engine::TYPE_PREVIEW) {
             if (!engine::can_preview($context)) {
                 throw new moodle_exception('nopermissions', 'error', '', 'preview');
