@@ -78,7 +78,24 @@ class report_page {
      */
     public static function cell($text, ?moodle_url $url = null, bool $numeric = false, string $note = ''): array {
         return ['text' => (string) $text, 'url' => $url ? $url->out(false) : '', 'hasurl' => (bool) $url,
-            'numeric' => $numeric, 'note' => $note, 'hasnote' => $note !== ''];
+            'numeric' => $numeric, 'note' => $note, 'hasnote' => $note !== '', 'lines' => [], 'haslines' => false];
+    }
+
+    /**
+     * A playback-starts cell: primary, secondary and summary starts, one per line.
+     *
+     * @param array $row report row with playprimary, playsecondary and playsummary
+     * @return array cell
+     */
+    public static function playback_cell(array $row): array {
+        $cell = self::cell(get_string('report_playbacktriple', 'mod_kupuhou', $row), null, true);
+        $cell['lines'] = [
+            get_string('report_playline_primary', 'mod_kupuhou', $row['playprimary']),
+            get_string('report_playline_secondary', 'mod_kupuhou', $row['playsecondary']),
+            get_string('report_playline_summary', 'mod_kupuhou', $row['playsummary']),
+        ];
+        $cell['haslines'] = true;
+        return $cell;
     }
 
     /**
@@ -319,7 +336,7 @@ class report_page {
                 ),
                 self::cell($row['skipped'], null, true),
                 self::cell($row['unmatched'], null, true),
-                self::cell(get_string('report_playbacktriple', 'mod_kupuhou', $row), null, true),
+                self::playback_cell($row),
                 self::cell(
                     self::fraction($row['revisioncleared'], $row['revisionpres']),
                     null,
@@ -451,7 +468,7 @@ class report_page {
                 self::cell($latest, null, true, $latestnote),
                 self::cell(get_string('report_correctincorrect', 'mod_kupuhou', $row), null, true),
                 self::cell($row['difficult'], null, true),
-                self::cell(get_string('report_playbacktriple', 'mod_kupuhou', $row), null, true),
+                self::playback_cell($row),
             ];
             if ($canreset) {
                 $cells[] = self::cell(

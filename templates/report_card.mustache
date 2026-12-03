@@ -79,6 +79,7 @@
     </div>
     <h4 class="h5">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</h4>
     {{#hastrend}}
+    <div class="table-responsive">
     <table class="table table-sm generaltable w-auto">
         <caption class="visually-hidden">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</caption>
         <thead>
@@ -98,6 +99,7 @@
             {{/trend}}
         </tbody>
     </table>
+</div>
     {{/hastrend}}
     {{^hastrend}}
     <p class="text-muted">{{#str}} report_notrend, mod_kupuhou {{/str}}</p>

@@ -12,7 +12,8 @@
     --kupuhou-radius: 1.25rem;
 }
 
-.kupuhou-player {
+.kupuhou-player,
+.kupuhou-summary {
     display: flex;
     justify-content: center;
     width: 100%;
@@ -385,6 +386,10 @@
     margin-top: 1rem;
 }
 
+.kupuhou-nav .btn {
+    white-space: nowrap;
+}
+
 .kupuhou-dots {
     display: flex;
     flex-wrap: wrap;
@@ -555,6 +560,33 @@
     .kupuhou-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+@media (max-width: 575.98px) {
+    /* Previous and Next share the first row; the dots get their own centred row below. */
+    .kupuhou-nav {
+        flex-wrap: wrap;
+        row-gap: 0.75rem;
+    }
+
+    .kupuhou-nav .btn {
+        padding-left: 0.6rem;
+        padding-right: 0.6rem;
+    }
+
+    .kupuhou-nav .kupuhou-dots {
+        flex: 1 0 100%;
+        order: 3;
+    }
+}
+
+.mod-kupuhou-report-table th:first-child,
+.mod-kupuhou-report-table td:first-child {
+    min-width: 14rem;
+}
+
+.mod-kupuhou-report-table .kupuhou-cellline {
+    white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

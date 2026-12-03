@@ -65,6 +65,7 @@
         <h3 id="mod-kupuhou-report-trend" class="h5">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</h3>
         <p class="small text-muted">{{trendnote}}</p>
         {{#hastrend}}
+        <div class="table-responsive">
         <table class="table table-sm generaltable w-auto">
             <caption class="visually-hidden">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</caption>
             <thead>
@@ -84,6 +85,7 @@
                 {{/trend}}
             </tbody>
         </table>
+</div>
         {{/hastrend}}
     </section>
     <div class="mod-kupuhou-report-charts">
