@@ -1,0 +1,92 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/report_overview
+
+    The activity overview: totals with their denominators, the recognition trend and the charts.
+
+    Context variables required for this template:
+    * sections - list of title, note, items (label, value, note, hasnote)
+    * trend - list of label, sessions, rate
+    * hastrend - bool
+    * trendnote - text
+    * chartshtml - charts rendered by core (each includes a data table)
+
+    Example context (json):
+    {
+        "sections": [
+            {"title": "Participation", "note": "At least one answer or one playback that was not autoplay.", "items": [
+                {"label": "Eligible learners", "value": "12", "note": "", "hasnote": false},
+                {"label": "Participating learners", "value": "9", "note": "75% (9 of 12)", "hasnote": true}
+            ]}
+        ],
+        "trend": [{"label": "Session 1", "sessions": 9, "rate": "60% (54 of 90)"}],
+        "hastrend": false,
+        "trendnote": "Not enough comparable full sessions yet.",
+        "chartshtml": ""
+    }
+}}
+<div class="mod-kupuhou-report-overview">
+    <div class="row">
+        {{#sections}}
+        <section class="col-md-6 col-xl-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="h5 card-title">{{title}}</h3>
+                    <dl class="mb-2">
+                        {{#items}}
+                        <div class="d-flex justify-content-between border-bottom py-1">
+                            <dt class="fw-normal">{{label}}</dt>
+                            <dd class="mb-0 text-end"><span class="fw-bold">{{value}}</span>{{#hasnote}}<span class="d-block small text-muted">{{note}}</span>{{/hasnote}}</dd>
+                        </div>
+                        {{/items}}
+                    </dl>
+                    <p class="small text-muted mb-0">{{note}}</p>
+                </div>
+            </div>
+        </section>
+        {{/sections}}
+    </div>
+    <section class="mb-3" aria-labelledby="mod-kupuhou-report-trend">
+        <h3 id="mod-kupuhou-report-trend" class="h5">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</h3>
+        <p class="small text-muted">{{trendnote}}</p>
+        {{#hastrend}}
+        <table class="table table-sm generaltable w-auto">
+            <caption class="visually-hidden">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} report_col_sessionnumber, mod_kupuhou {{/str}}</th>
+                    <th scope="col" class="text-end">{{#str}} report_col_sessions, mod_kupuhou {{/str}}</th>
+                    <th scope="col" class="text-end">{{#str}} report_col_rate, mod_kupuhou {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#trend}}
+                <tr>
+                    <th scope="row" class="fw-normal">{{label}}</th>
+                    <td class="text-end">{{sessions}}</td>
+                    <td class="text-end">{{rate}}</td>
+                </tr>
+                {{/trend}}
+            </tbody>
+        </table>
+        {{/hastrend}}
+    </section>
+    <div class="mod-kupuhou-report-charts">
+        {{{chartshtml}}}
+    </div>
+</div>

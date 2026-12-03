@@ -1,0 +1,143 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/start
+
+    The activity page: start or resume practice, targeted revision, summary link, progress and staff links.
+
+    Example context (json):
+    {
+        "cmid": 5,
+        "sesskey": "abc",
+        "practiceurl": "https://example.com/mod/kupuhou/practice.php",
+        "haspublished": true,
+        "cardcount": 12,
+        "learner": true,
+        "staff": false,
+        "textsupportoption": true,
+        "canresume": true,
+        "resumeurl": "https://example.com/mod/kupuhou/practice.php?id=5&session=3",
+        "resumeolderversion": false,
+        "resumeposition": 4,
+        "resumecount": 12,
+        "revisionenabled": true,
+        "revisionactiveurl": "",
+        "difficultcount": 3,
+        "revisionavailable": true,
+        "revisionnone": false,
+        "revisionnotyet": false,
+        "revisionunfinished": false,
+        "summaryurl": "https://example.com/mod/kupuhou/summary.php?id=5",
+        "progress": {"text": "12 kupu in this activity · 9 matched · 3 to revisit", "percent": 75,
+            "meterlabel": "9 of 12 matched", "suggest": true, "hastrend": false, "trend": []},
+        "hasstafflinks": false,
+        "stafflinks": [],
+        "guestnotice": false
+    }
+}}
+<div class="kupuhou-start">
+    {{^haspublished}}
+    <div class="alert alert-info">{{#str}}nocontentyet, mod_kupuhou{{/str}}</div>
+    {{/haspublished}}
+    {{#guestnotice}}
+    <div class="alert alert-info">{{#str}}guestnotice, mod_kupuhou{{/str}}</div>
+    {{/guestnotice}}
+    {{#haspublished}}
+    {{#learner}}
+    <div class="kupuhou-panel">
+        <h3 class="h4">{{#str}}startheading, mod_kupuhou{{/str}}</h3>
+        <p>{{#str}}startintro, mod_kupuhou, {{cardcount}}{{/str}}</p>
+        {{#canresume}}
+        <p>{{#str}}resumeinfo, mod_kupuhou, {"position": {{resumeposition}}, "count": {{resumecount}} }{{/str}}</p>
+        {{#resumeolderversion}}<p class="alert alert-warning">{{#str}}resumeolderversion, mod_kupuhou{{/str}}</p>{{/resumeolderversion}}
+        {{/canresume}}
+        <form method="post" action="{{practiceurl}}" class="kupuhou-startform">
+            <input type="hidden" name="id" value="{{cmid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="start">
+            <input type="hidden" name="type" value="0">
+            {{#textsupportoption}}
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="textsupport" value="1" id="kupuhou-textsupport-{{cmid}}">
+                <label class="form-check-label" for="kupuhou-textsupport-{{cmid}}">{{#str}}textsupportchoice, mod_kupuhou{{/str}}</label>
+                <div class="form-text">{{#str}}textsupportchoice_desc, mod_kupuhou{{/str}}</div>
+            </div>
+            {{/textsupportoption}}
+            <div class="kupuhou-actions justify-content-start">
+                {{#canresume}}
+                <a class="btn kupuhou-btn-primary" href="{{resumeurl}}">{{#str}}resume, mod_kupuhou{{/str}}</a>
+                <button type="submit" class="btn kupuhou-btn-outline">{{#str}}startagain, mod_kupuhou{{/str}}</button>
+                {{/canresume}}
+                {{^canresume}}
+                <button type="submit" class="btn kupuhou-btn-primary">{{#str}}startpractice, mod_kupuhou{{/str}}</button>
+                {{/canresume}}
+            </div>
+            {{#canresume}}<p class="form-text">{{#str}}startagaininfo, mod_kupuhou{{/str}}</p>{{/canresume}}
+        </form>
+        {{#revisionenabled}}
+        <hr>
+        <h3 class="h5">{{#str}}revisionheading, mod_kupuhou{{/str}}</h3>
+        {{#revisionactiveurl}}
+        <p><a class="btn kupuhou-btn-outline" href="{{revisionactiveurl}}">{{#str}}resumerevision, mod_kupuhou{{/str}}</a></p>
+        {{/revisionactiveurl}}
+        {{#revisionavailable}}
+        <form method="post" action="{{practiceurl}}">
+            <input type="hidden" name="id" value="{{cmid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="start">
+            <input type="hidden" name="type" value="1">
+            <button type="submit" class="btn kupuhou-btn-outline">{{#str}}practisedifficult, mod_kupuhou, {{difficultcount}}{{/str}}</button>
+        </form>
+        {{/revisionavailable}}
+        {{#revisionnone}}<p>{{#str}}nodifficult, mod_kupuhou{{/str}}</p>{{/revisionnone}}
+        {{#revisionnotyet}}<p>{{#str}}revisionnotyet, mod_kupuhou{{/str}}</p>{{/revisionnotyet}}
+        {{#revisionunfinished}}<p>{{#str}}revisionunfinished, mod_kupuhou{{/str}}</p>{{/revisionunfinished}}
+        {{/revisionenabled}}
+        {{#summaryurl}}
+        <hr>
+        <p><a class="btn kupuhou-btn-outline" href="{{summaryurl}}">{{#str}}viewsummary, mod_kupuhou{{/str}}</a></p>
+        {{/summaryurl}}
+        {{#progress}}
+        <hr>
+        {{> mod_kupuhou/progress_summary }}
+        {{/progress}}
+        <p class="form-text mt-3">{{#str}}privacynotice, mod_kupuhou{{/str}}</p>
+    </div>
+    {{/learner}}
+    {{#staff}}
+    {{^learner}}
+    <div class="kupuhou-panel">
+        <h3 class="h4">{{#str}}staffheading, mod_kupuhou{{/str}}</h3>
+        <p>{{#str}}staffintro, mod_kupuhou{{/str}}</p>
+        <form method="post" action="{{practiceurl}}" class="d-inline">
+            <input type="hidden" name="id" value="{{cmid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="start">
+            <input type="hidden" name="type" value="2">
+            <button type="submit" class="btn kupuhou-btn-primary">{{#str}}previewpublished, mod_kupuhou{{/str}}</button>
+        </form>
+        {{#summaryurl}}<a class="btn kupuhou-btn-outline ms-2" href="{{summaryurl}}">{{#str}}viewsummary, mod_kupuhou{{/str}}</a>{{/summaryurl}}
+    </div>
+    {{/learner}}
+    {{/staff}}
+    {{/haspublished}}
+    {{#hasstafflinks}}
+    <ul class="list-inline mt-3">
+        {{#stafflinks}}<li class="list-inline-item"><a href="{{url}}">{{label}}</a></li>{{/stafflinks}}
+    </ul>
+    {{/hasstafflinks}}
+</div>

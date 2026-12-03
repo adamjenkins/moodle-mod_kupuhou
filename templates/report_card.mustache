@@ -1,0 +1,105 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/report_card
+
+    One card: its first-attempt recognition, the answer distribution per option (with how often each option was
+    shown), which wrong options learners chose instead of the right one, and the recognition trend.
+
+    Context variables required for this template:
+    * word, alttext, hasalttext, idnote, version, initial, firstresponses, submissions, playback
+    * options - a mod_kupuhou/report_table context
+    * ratherthan - list of text; hasratherthan - bool
+    * trend - list of label, sessions, rate; hastrend - bool
+    * chartshtml - chart rendered by core (includes a data table)
+
+    Example context (json):
+    {
+        "word": "kāroti",
+        "alttext": "A carrot",
+        "hasalttext": true,
+        "idnote": "ID 3 · key carrot",
+        "version": "Version 2",
+        "initial": "75% (3 of 4)",
+        "firstresponses": 4,
+        "submissions": 6,
+        "playback": "Primary 10 · secondary 4 · summary 2",
+        "options": {"caption": "Answer distribution", "headers": [{"label": "Option"}], "rows": [], "hasrows": false,
+            "emptytext": "No options were shown."},
+        "ratherthan": [{"text": "1 learner chose karaka rather than kāroti on their first submission."}],
+        "hasratherthan": true,
+        "trend": [],
+        "hastrend": false,
+        "chartshtml": ""
+    }
+}}
+<div class="mod-kupuhou-report-card">
+    <h3 class="h4">{{word}}</h3>
+    <p class="text-muted mb-1">{{idnote}} · {{version}}</p>
+    {{#hasalttext}}<p class="mb-2">{{#str}} report_col_alttext, mod_kupuhou {{/str}}: {{alttext}}</p>{{/hasalttext}}
+    <dl class="row small mb-3">
+        <dt class="col-sm-4 col-lg-3">{{#str}} report_initial, mod_kupuhou {{/str}}</dt>
+        <dd class="col-sm-8 col-lg-9 mb-1">{{initial}}</dd>
+        <dt class="col-sm-4 col-lg-3">{{#str}} report_firstresponses, mod_kupuhou {{/str}}</dt>
+        <dd class="col-sm-8 col-lg-9 mb-1">{{firstresponses}}</dd>
+        <dt class="col-sm-4 col-lg-3">{{#str}} report_answers, mod_kupuhou {{/str}}</dt>
+        <dd class="col-sm-8 col-lg-9 mb-1">{{submissions}}</dd>
+        <dt class="col-sm-4 col-lg-3">{{#str}} report_col_playback, mod_kupuhou {{/str}}</dt>
+        <dd class="col-sm-8 col-lg-9 mb-1">{{playback}}</dd>
+    </dl>
+    <h4 class="h5">{{#str}} report_distribution, mod_kupuhou {{/str}}</h4>
+    <p class="small text-muted">{{#str}} report_distributionnote, mod_kupuhou {{/str}}</p>
+    {{#options}}
+    {{> mod_kupuhou/report_table }}
+    {{/options}}
+    {{#hasratherthan}}
+    <h4 class="h5">{{#str}} report_ratherthantitle, mod_kupuhou {{/str}}</h4>
+    <ul>
+        {{#ratherthan}}
+        <li>{{text}}</li>
+        {{/ratherthan}}
+    </ul>
+    {{/hasratherthan}}
+    <div class="mod-kupuhou-report-charts mb-3">
+        {{{chartshtml}}}
+    </div>
+    <h4 class="h5">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</h4>
+    {{#hastrend}}
+    <table class="table table-sm generaltable w-auto">
+        <caption class="visually-hidden">{{#str}} report_trendtitle, mod_kupuhou {{/str}}</caption>
+        <thead>
+            <tr>
+                <th scope="col">{{#str}} report_col_sessionnumber, mod_kupuhou {{/str}}</th>
+                <th scope="col" class="text-end">{{#str}} report_col_sessions, mod_kupuhou {{/str}}</th>
+                <th scope="col" class="text-end">{{#str}} report_col_rate, mod_kupuhou {{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#trend}}
+            <tr>
+                <th scope="row" class="fw-normal">{{label}}</th>
+                <td class="text-end">{{sessions}}</td>
+                <td class="text-end">{{rate}}</td>
+            </tr>
+            {{/trend}}
+        </tbody>
+    </table>
+    {{/hastrend}}
+    {{^hastrend}}
+    <p class="text-muted">{{#str}} report_notrend, mod_kupuhou {{/str}}</p>
+    {{/hastrend}}
+</div>

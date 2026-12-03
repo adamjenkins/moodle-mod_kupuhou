@@ -1,0 +1,566 @@
+/* Kupu Hou learner screens. Colours: dark green #1f7a5a on white is 5.3:1 (WCAG AA for text). */
+.path-mod-kupuhou {
+    --kupuhou-primary: #1f7a5a;
+    --kupuhou-primary-hover: #17614a;
+    --kupuhou-primary-pale: #e8f5ee;
+    --kupuhou-primary-soft: #d3ede0;
+    --kupuhou-progress: #19a476;
+    --kupuhou-ink: #12374a;
+    --kupuhou-muted: #5b6b73;
+    --kupuhou-line: #dfe5e8;
+    --kupuhou-surface: #fff;
+    --kupuhou-radius: 1.25rem;
+}
+
+.kupuhou-player {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.kupuhou-panel {
+    background: var(--kupuhou-surface);
+    border: 1px solid var(--kupuhou-line);
+    border-radius: var(--kupuhou-radius);
+    box-shadow: 0 0.5rem 1.5rem rgba(18, 55, 74, 0.08);
+    color: var(--kupuhou-ink);
+    max-width: 62rem;
+    padding: 1.5rem;
+    width: 100%;
+}
+
+.kupuhou-header {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+}
+
+.kupuhou-logo {
+    align-items: center;
+    background: var(--kupuhou-primary);
+    border-radius: 0.9rem;
+    color: #fff;
+    display: flex;
+    flex: 0 0 auto;
+    height: 3.25rem;
+    justify-content: center;
+    width: 3.25rem;
+}
+
+.kupuhou-titles {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.kupuhou-title {
+    color: var(--kupuhou-ink);
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.kupuhou-subtitle {
+    color: var(--kupuhou-ink);
+    margin: 0;
+}
+
+.kupuhou-counter {
+    background: #e9eef1;
+    border-radius: 2rem;
+    color: var(--kupuhou-ink);
+    flex: 0 0 auto;
+    font-weight: 700;
+    padding: 0.4rem 1rem;
+}
+
+.kupuhou-progress {
+    background: #e6ebee;
+    border-radius: 1rem;
+    height: 0.75rem;
+    margin-top: 1rem;
+}
+
+.kupuhou-progress .kupuhou-progress-bar {
+    background: var(--kupuhou-progress);
+    border-radius: 1rem;
+}
+
+.kupuhou-progress-text {
+    color: var(--kupuhou-muted);
+    font-size: 0.9rem;
+    margin: 0.35rem 0 0;
+}
+
+.kupuhou-body {
+    align-items: flex-start;
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.kupuhou-stage {
+    flex: 1 1 auto;
+    max-width: 46rem;
+    min-width: 0;
+}
+
+.kupuhou-mascot {
+    align-items: center;
+    display: flex;
+    flex: 0 0 13rem;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.kupuhou-bubble {
+    background: var(--kupuhou-primary-pale);
+    border-radius: 1.5rem;
+    color: var(--kupuhou-ink);
+    padding: 1rem;
+    position: relative;
+    text-align: center;
+}
+
+.kupuhou-bubble::after {
+    border: 0.75rem solid transparent;
+    border-top-color: var(--kupuhou-primary-pale);
+    bottom: -1.4rem;
+    content: "";
+    left: 55%;
+    position: absolute;
+}
+
+.kupuhou-bubble-main {
+    display: block;
+    font-weight: 700;
+}
+
+.kupuhou-bubble-sub {
+    display: block;
+    font-style: italic;
+}
+
+.kupuhou-mascot-img {
+    height: auto;
+    max-height: 14rem;
+    max-width: 100%;
+}
+
+.kupuhou-figure {
+    align-items: center;
+    border: 1px solid var(--kupuhou-line);
+    border-radius: var(--kupuhou-radius);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+}
+
+.kupuhou-imagewrap {
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    max-width: 100%;
+}
+
+.kupuhou-image {
+    display: block;
+    height: auto;
+    max-height: 22rem;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.kupuhou-fade .kupuhou-image {
+    mask-image: radial-gradient(ellipse at center, #000 calc(100% - var(--kupuhou-fade, 15%)), transparent 100%);
+}
+
+.btn.kupuhou-btn-primary {
+    --bs-btn-bg: var(--kupuhou-primary);
+    --bs-btn-border-color: var(--kupuhou-primary);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-bg: var(--kupuhou-primary-hover);
+    --bs-btn-hover-border-color: var(--kupuhou-primary-hover);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--kupuhou-primary-hover);
+    --bs-btn-active-border-color: var(--kupuhou-primary-hover);
+    --bs-btn-active-color: #fff;
+    --bs-btn-disabled-bg: #6f9d8b;
+    --bs-btn-disabled-border-color: #6f9d8b;
+    --bs-btn-disabled-color: #fff;
+    border-radius: 2rem;
+    font-weight: 700;
+}
+
+.btn.kupuhou-btn-outline {
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--kupuhou-line);
+    --bs-btn-color: var(--kupuhou-primary);
+    --bs-btn-hover-bg: var(--kupuhou-primary-pale);
+    --bs-btn-hover-border-color: var(--kupuhou-primary);
+    --bs-btn-hover-color: var(--kupuhou-primary-hover);
+    --bs-btn-disabled-color: #7c8a91;
+    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-border-color: var(--kupuhou-line);
+    border-radius: 2rem;
+    font-weight: 700;
+    min-height: 2.75rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+}
+
+.kupuhou-playword {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+}
+
+.kupuhou-playing {
+    box-shadow: 0 0 0 0.25rem var(--kupuhou-primary-soft);
+}
+
+.kupuhou-textsupport {
+    margin-top: 0.75rem;
+    text-align: center;
+}
+
+.kupuhou-word {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.kupuhou-transcript,
+.kupuhou-translation {
+    color: var(--kupuhou-muted);
+    margin: 0;
+}
+
+.kupuhou-choices-fieldset {
+    border: 0;
+    margin: 1rem 0 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.kupuhou-instruction {
+    color: var(--kupuhou-ink);
+    float: none;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    text-align: center;
+    width: 100%;
+}
+
+.kupuhou-choices {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.kupuhou-choice {
+    align-items: center;
+    background: #fff;
+    border: 2px solid var(--kupuhou-line);
+    border-radius: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    min-height: 4.5rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.kupuhou-choice.kupuhou-choice-selected {
+    background: var(--kupuhou-primary-pale);
+    border-color: var(--kupuhou-primary);
+}
+
+.kupuhou-speaker {
+    align-items: center;
+    background: var(--kupuhou-primary-soft);
+    border: 0;
+    border-radius: 50%;
+    color: var(--kupuhou-ink);
+    display: flex;
+    flex: 0 0 auto;
+    height: 3rem;
+    justify-content: center;
+    width: 3rem;
+}
+
+.kupuhou-speaker:hover {
+    background: var(--kupuhou-primary-pale);
+}
+
+.kupuhou-choice-selected .kupuhou-speaker {
+    background: #fff;
+}
+
+.kupuhou-select {
+    align-items: center;
+    align-self: stretch;
+    cursor: pointer;
+    display: flex;
+    flex: 1 1 auto;
+    gap: 0.6rem;
+    margin: 0;
+    min-height: 2.75rem;
+}
+
+.kupuhou-radio {
+    accent-color: var(--kupuhou-primary);
+    flex: 0 0 auto;
+    height: 1.2rem;
+    width: 1.2rem;
+}
+
+.kupuhou-choice-label {
+    font-size: 1.3rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.kupuhou-speaker:focus-visible,
+.kupuhou-select:focus-within,
+.kupuhou-dot:focus-visible {
+    outline: 3px solid var(--kupuhou-ink);
+    outline-offset: 2px;
+}
+
+.kupuhou-submitrow {
+    display: flex;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+.kupuhou-submit {
+    align-items: center;
+    display: inline-flex;
+    font-size: 1.2rem;
+    gap: 0.5rem;
+    justify-content: center;
+    max-width: 28rem;
+    min-height: 3.25rem;
+    width: 100%;
+}
+
+.kupuhou-feedback {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-top: 0.75rem;
+    min-height: 1.75rem;
+    text-align: center;
+}
+
+.kupuhou-feedback-correct {
+    color: var(--kupuhou-primary);
+}
+
+.kupuhou-feedback-correct::before {
+    content: "\2713\00a0";
+}
+
+.kupuhou-feedback-incorrect {
+    color: #8a4b00;
+}
+
+.kupuhou-feedback-incorrect::before {
+    content: "\21bb\00a0";
+}
+
+.kupuhou-feedback-notsaved,
+.kupuhou-feedback-playfailed {
+    color: #a12622;
+}
+
+.kupuhou-nav {
+    align-items: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    margin-top: 1rem;
+}
+
+.kupuhou-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    justify-content: center;
+}
+
+.kupuhou-dot {
+    background: #d5dde1;
+    border: 0;
+    border-radius: 50%;
+    height: 1.1rem;
+    padding: 0;
+    width: 1.1rem;
+}
+
+.kupuhou-dot.kupuhou-dot-matched {
+    background: var(--kupuhou-primary-soft);
+}
+
+.kupuhou-dot.kupuhou-dot-current {
+    background: var(--kupuhou-primary);
+}
+
+.kupuhou-dot:disabled {
+    opacity: 0.6;
+}
+
+.kupuhou-nexthint {
+    color: var(--kupuhou-muted);
+    font-size: 0.9rem;
+    margin: 0.25rem 0 0;
+    min-height: 1.2rem;
+    text-align: right;
+}
+
+.kupuhou-exit {
+    margin: 0.5rem 0 0;
+    text-align: center;
+}
+
+.kupuhou-loading {
+    padding: 2rem;
+    text-align: center;
+}
+
+/* Summary grid. */
+.kupuhou-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    margin: 1rem 0;
+}
+
+.kupuhou-grid-tile {
+    align-items: center;
+    background: #fff;
+    border: 2px solid var(--kupuhou-line);
+    border-radius: 1rem;
+    color: var(--kupuhou-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.75rem;
+    width: 100%;
+}
+
+.kupuhou-grid-tile:hover {
+    border-color: var(--kupuhou-primary);
+}
+
+.kupuhou-grid-tile:focus-visible {
+    outline: 3px solid var(--kupuhou-ink);
+    outline-offset: 2px;
+}
+
+.kupuhou-grid-image {
+    aspect-ratio: 4 / 3;
+    max-width: 100%;
+    object-fit: contain;
+    width: 100%;
+}
+
+.kupuhou-grid-play {
+    align-items: center;
+    color: var(--kupuhou-primary);
+    display: inline-flex;
+    font-weight: 700;
+    gap: 0.35rem;
+}
+
+.kupuhou-summarystats {
+    background: var(--kupuhou-primary-pale);
+    border-radius: 1rem;
+    padding: 1rem;
+}
+
+.kupuhou-meter {
+    background: #e6ebee;
+    border-radius: 1rem;
+    height: 0.75rem;
+    margin: 0.5rem 0;
+    overflow: hidden;
+}
+
+.kupuhou-meter-fill {
+    background: var(--kupuhou-progress);
+    height: 100%;
+}
+
+.kupuhou-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    margin-top: 1rem;
+}
+
+/* Card management. */
+.kupuhou-manage-thumb {
+    height: 3.5rem;
+    object-fit: contain;
+    width: 4.5rem;
+}
+
+.kupuhou-problems {
+    color: #a12622;
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+@media (max-width: 767.98px) {
+    .kupuhou-panel {
+        padding: 1rem;
+    }
+
+    .kupuhou-body {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .kupuhou-mascot {
+        flex: 0 0 auto;
+        flex-direction: row;
+    }
+
+    .kupuhou-mascot-img {
+        max-height: 6rem;
+    }
+
+    .kupuhou-bubble::after {
+        display: none;
+    }
+
+    .kupuhou-title {
+        font-size: 1.25rem;
+    }
+
+    .kupuhou-choices {
+        grid-template-columns: 1fr;
+    }
+
+    .kupuhou-nav .btn {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .kupuhou-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kupuhou-player *,
+    .kupuhou-summary * {
+        transition: none;
+        animation: none;
+    }
+}

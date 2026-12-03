@@ -1,0 +1,116 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/manage
+
+    The draft's card list with problems and the draft actions.
+
+    Example context (json):
+    {
+        "cmid": 5, "sesskey": "abc", "manageurl": "https://example.com/mod/kupuhou/manage.php?id=5",
+        "practiceurl": "https://example.com/mod/kupuhou/practice.php",
+        "addurl": "https://example.com/mod/kupuhou/card.php?id=5", "importurl": "", "exporturl": "",
+        "hascards": true, "cardcount": 1,
+        "cards": [{"cardid": 7, "number": 1, "thumb": "", "word": "kāroti", "alttext": "Carrot", "mode": "Manual",
+            "optioncount": 3, "hasproblems": false, "problems": [], "editurl": "#", "duplicateurl": "#",
+            "deleteurl": "#", "moveupurl": "", "movedownurl": "", "label": "Card 1: kāroti"}],
+        "globalproblems": [], "hasproblems": false, "problemcount": 0, "publishedversion": 1,
+        "publishedcount": 12, "haschanges": true, "discardurl": "#", "publishurl": "#"
+    }
+}}
+<div class="kupuhou-manage">
+    <div class="alert alert-info">
+        {{#publishedversion}}{{#str}}publishedinfo, mod_kupuhou, {"version": {{publishedversion}}, "count": {{publishedcount}} }{{/str}}{{/publishedversion}}
+        {{^publishedversion}}{{#str}}notpublishedyet, mod_kupuhou{{/str}}{{/publishedversion}}
+        {{#haschanges}}<br>{{#str}}draftchanged, mod_kupuhou{{/str}}{{/haschanges}}
+        {{^haschanges}}<br>{{#str}}draftunchanged, mod_kupuhou{{/str}}{{/haschanges}}
+    </div>
+    <div class="kupuhou-actions justify-content-start mb-3">
+        <a class="btn btn-primary" href="{{addurl}}">{{#str}}addcard, mod_kupuhou{{/str}}</a>
+        {{#importurl}}<a class="btn btn-secondary" href="{{importurl}}">{{#str}}importcards, mod_kupuhou{{/str}}</a>{{/importurl}}
+        {{#exporturl}}<a class="btn btn-secondary" href="{{exporturl}}">{{#str}}exportcards, mod_kupuhou{{/str}}</a>{{/exporturl}}
+    </div>
+    {{#globalproblems}}<div class="alert alert-warning">{{text}}</div>{{/globalproblems}}
+    {{#problemcount}}<div class="alert alert-warning">{{#str}}cardswithproblems, mod_kupuhou, {{problemcount}}{{/str}}</div>{{/problemcount}}
+    {{#hascards}}
+    <form method="post" action="{{manageurl}}" id="kupuhou-manage-form">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="bulkdelete">
+        <table class="table table-striped align-middle generaltable">
+            <caption class="visually-hidden">{{#str}}draftcards, mod_kupuhou{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col"><span class="visually-hidden">{{#str}}select{{/str}}</span></th>
+                    <th scope="col">#</th>
+                    <th scope="col">{{#str}}image, mod_kupuhou{{/str}}</th>
+                    <th scope="col">{{#str}}word, mod_kupuhou{{/str}}</th>
+                    <th scope="col">{{#str}}cardmode, mod_kupuhou{{/str}}</th>
+                    <th scope="col">{{#str}}status{{/str}}</th>
+                    <th scope="col">{{#str}}actions{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#cards}}
+                <tr data-cardid="{{cardid}}">
+                    <td><input type="checkbox" class="form-check-input" name="cardids[]" value="{{cardid}}"
+                               id="kupuhou-select-{{cardid}}" aria-label="{{label}}"></td>
+                    <td>{{number}}</td>
+                    <td>{{#thumb}}<img class="kupuhou-manage-thumb" src="{{thumb}}" alt="">{{/thumb}}</td>
+                    <td>{{#word}}<strong>{{word}}</strong><br>{{/word}}<span class="text-muted">{{alttext}}</span></td>
+                    <td>{{mode}}{{#optioncount}} ({{#str}}optioncount, mod_kupuhou, {{optioncount}}{{/str}}){{/optioncount}}</td>
+                    <td>
+                        {{#hasproblems}}
+                        <ul class="kupuhou-problems">{{#problems}}<li>{{text}}</li>{{/problems}}</ul>
+                        {{/hasproblems}}
+                        {{^hasproblems}}<span class="badge bg-success">{{#str}}cardready, mod_kupuhou{{/str}}</span>{{/hasproblems}}
+                    </td>
+                    <td class="text-nowrap">
+                        <a href="{{editurl}}" class="btn btn-sm btn-secondary">{{#str}}edit{{/str}}<span class="visually-hidden"> {{label}}</span></a>
+                        <a href="{{duplicateurl}}" class="btn btn-sm btn-secondary">{{#str}}duplicate{{/str}}<span class="visually-hidden"> {{label}}</span></a>
+                        <a href="{{deleteurl}}" class="btn btn-sm btn-outline-danger">{{#str}}delete{{/str}}<span class="visually-hidden"> {{label}}</span></a>
+                        {{#moveupurl}}<a href="{{moveupurl}}" class="btn btn-sm btn-link" title="{{#str}}moveup{{/str}}">{{#pix}}t/up, core, {{#str}}moveup{{/str}}{{/pix}}</a>{{/moveupurl}}
+                        {{#movedownurl}}<a href="{{movedownurl}}" class="btn btn-sm btn-link" title="{{#str}}movedown{{/str}}">{{#pix}}t/down, core, {{#str}}movedown{{/str}}{{/pix}}</a>{{/movedownurl}}
+                    </td>
+                </tr>
+                {{/cards}}
+            </tbody>
+        </table>
+        <button type="submit" class="btn btn-outline-danger">{{#str}}deleteselected, mod_kupuhou{{/str}}</button>
+    </form>
+    {{/hascards}}
+    {{^hascards}}<p>{{#str}}nocardsdraft, mod_kupuhou{{/str}}</p>{{/hascards}}
+    <hr>
+    <div class="kupuhou-actions justify-content-start">
+        {{#hascards}}
+        <form method="post" action="{{practiceurl}}">
+            <input type="hidden" name="id" value="{{cmid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="start">
+            <input type="hidden" name="type" value="2">
+            <input type="hidden" name="draft" value="1">
+            <button type="submit" class="btn btn-secondary"{{#hasproblems}} disabled{{/hasproblems}}>{{#str}}previewdraft, mod_kupuhou{{/str}}</button>
+        </form>
+        {{/hascards}}
+        {{#haschanges}}
+        {{^hasproblems}}<a class="btn btn-primary" href="{{publishurl}}">{{#str}}publishdraft, mod_kupuhou{{/str}}</a>{{/hasproblems}}
+        {{#hasproblems}}<button type="button" class="btn btn-primary" disabled>{{#str}}publishdraft, mod_kupuhou{{/str}}</button>{{/hasproblems}}
+        {{#publishedversion}}<a class="btn btn-outline-danger" href="{{discardurl}}">{{#str}}discarddraft, mod_kupuhou{{/str}}</a>{{/publishedversion}}
+        {{/haschanges}}
+    </div>
+    {{#hasproblems}}<p class="form-text">{{#str}}publishblocked, mod_kupuhou{{/str}}</p>{{/hasproblems}}
+</div>

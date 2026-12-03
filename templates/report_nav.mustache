@@ -1,0 +1,70 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/report_nav
+
+    The report tabs, the applied filters with the denominator, and the CSV downloads.
+
+    Context variables required for this template:
+    * views - list of url, label, active
+    * filters - list of label, value (plain text)
+    * downloads - list of url, label
+    * hasdownloads - bool
+
+    Example context (json):
+    {
+        "views": [
+            {"url": "https://example.com/mod/kupuhou/report.php?id=1&view=overview", "label": "Overview", "active": true},
+            {"url": "https://example.com/mod/kupuhou/report.php?id=1&view=cards", "label": "Cards", "active": false}
+        ],
+        "filters": [
+            {"label": "Content version", "value": "Version 2 (published)"},
+            {"label": "Eligible learners", "value": "12"}
+        ],
+        "downloads": [
+            {"url": "https://example.com/mod/kupuhou/report.php?id=1&download=csv", "label": "Download CSV"}
+        ],
+        "hasdownloads": true
+    }
+}}
+<div class="mod-kupuhou-report-nav mb-3">
+    <nav aria-label="{{#str}} report_viewlabel, mod_kupuhou {{/str}}">
+        <ul class="nav nav-tabs mb-3">
+            {{#views}}
+            <li class="nav-item">
+                <a class="nav-link{{#active}} active{{/active}}" href="{{url}}"{{#active}} aria-current="page"{{/active}}>{{label}}</a>
+            </li>
+            {{/views}}
+        </ul>
+    </nav>
+    <section aria-labelledby="mod-kupuhou-report-scope" class="mb-2">
+        <h3 id="mod-kupuhou-report-scope" class="h6 fw-bold">{{#str}} report_appliedfilters, mod_kupuhou {{/str}}</h3>
+        <dl class="row mb-0 small">
+            {{#filters}}
+            <dt class="col-sm-4 col-lg-3">{{label}}</dt>
+            <dd class="col-sm-8 col-lg-9 mb-1">{{value}}</dd>
+            {{/filters}}
+        </dl>
+    </section>
+    {{#hasdownloads}}
+    <ul class="list-inline mb-0">
+        {{#downloads}}
+        <li class="list-inline-item"><a class="btn btn-sm btn-outline-secondary mb-1" href="{{url}}">{{label}}</a></li>
+        {{/downloads}}
+    </ul>
+    {{/hasdownloads}}
+</div>

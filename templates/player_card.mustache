@@ -1,0 +1,89 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/player_card
+
+    One card: image with its Play word control, the secondary recordings (a play button and a separate radio-style
+    select per tile) and Submit. Rendered by mod_kupuhou/player from the session state.
+
+    Example context (json):
+    {
+        "presid": 41,
+        "number": 3,
+        "hasimage": true,
+        "imageurl": "https://example.com/pluginfile.php/1/mod_kupuhou/image/7/image.png",
+        "alttext": "Carrot",
+        "decorative": false,
+        "fade": false,
+        "fadestyle": "",
+        "textsupport": false,
+        "word": "",
+        "transcript": "",
+        "translation": "",
+        "matched": false,
+        "choices": [
+            {"choiceid": 101, "letter": "A", "label": "", "haslabel": false, "checked": false, "playlabel": "Play recording A"},
+            {"choiceid": 102, "letter": "B", "label": "", "haslabel": false, "checked": true, "playlabel": "Play recording B"}
+        ]
+    }
+}}
+<h3 class="visually-hidden" tabindex="-1" data-region="cardheading">{{#str}}cardnumber, mod_kupuhou, {{number}}{{/str}}</h3>
+<div class="kupuhou-figure">
+    <div class="kupuhou-imagewrap{{#fade}} kupuhou-fade{{/fade}}" data-action="play-primary" style="{{fadestyle}}">
+        {{#hasimage}}
+        <img class="kupuhou-image" src="{{imageurl}}" alt="{{^decorative}}{{alttext}}{{/decorative}}">
+        {{/hasimage}}
+    </div>
+    <button type="button" class="btn kupuhou-btn-primary kupuhou-playword" data-action="play-primary">
+        {{> mod_kupuhou/speaker_icon }} {{#str}}playword, mod_kupuhou{{/str}}
+    </button>
+</div>
+{{#textsupport}}
+<div class="kupuhou-textsupport">
+    {{#word}}<p class="kupuhou-word">{{word}}</p>{{/word}}
+    {{#transcript}}<p class="kupuhou-transcript">{{transcript}}</p>{{/transcript}}
+    {{#translation}}<p class="kupuhou-translation">{{translation}}</p>{{/translation}}
+</div>
+{{/textsupport}}
+<fieldset class="kupuhou-choices-fieldset">
+    <legend class="kupuhou-instruction">{{#str}}instructionlegend, mod_kupuhou{{/str}}</legend>
+    <div class="kupuhou-choices">
+        {{#choices}}
+        <div class="kupuhou-choice{{#checked}} kupuhou-choice-selected{{/checked}}" data-region="choice" data-choiceid="{{choiceid}}">
+            <button type="button" class="kupuhou-speaker" data-action="play-choice" data-choiceid="{{choiceid}}"
+                    aria-label="{{playlabel}}">
+                {{> mod_kupuhou/speaker_icon }}
+            </button>
+            <label class="kupuhou-select" for="kupuhou-choice-{{choiceid}}">
+                <input type="radio" class="kupuhou-radio" id="kupuhou-choice-{{choiceid}}" name="kupuhou-choice-{{presid}}"
+                       value="{{choiceid}}" data-region="select" {{#checked}}checked{{/checked}}>
+                <span class="kupuhou-choice-label">{{#haslabel}}{{label}}{{/haslabel}}{{^haslabel}}{{letter}}{{/haslabel}}</span>
+                {{#haslabel}}<span class="visually-hidden">({{letter}})</span>{{/haslabel}}
+            </label>
+        </div>
+        {{/choices}}
+    </div>
+</fieldset>
+<div class="kupuhou-submitrow">
+    <button type="button" class="btn kupuhou-btn-primary kupuhou-submit" data-action="submit" disabled>
+        <svg class="kupuhou-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>
+        </svg>
+        {{#str}}submit, mod_kupuhou{{/str}}
+    </button>
+</div>

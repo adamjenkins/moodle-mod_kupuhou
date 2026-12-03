@@ -1,0 +1,238 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace mod_kupuhou\local;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+
+/**
+ * Tests of the content model: drafts, validation, publishing, versions and automatic distractors.
+ *
+ * @package    mod_kupuhou
+ * @category   test
+ * @copyright  2026 Adam Jenkins <adam@wisecat.net>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[CoversClass(content::class)]
+final class content_test extends \advanced_testcase {
+    /**
+     * The generator for this module.
+     *
+     * @return \mod_kupuhou_generator
+     */
+    private function modgen(): \mod_kupuhou_generator {
+        return $this->getDataGenerator()->get_plugin_generator('mod_kupuhou');
+    }
+
+    /**
+     * A course and an activity.
+     *
+     * @param array $settings activity settings
+     * @return array [kupuhou, context]
+     */
+    private function make_activity(array $settings = []): array {
+        $course = $this->getDataGenerator()->create_course(['summary' => '']);
+        $kupuhou = $this->modgen()->create_instance(['course' => $course->id] + $settings);
+        $context = \context_module::instance($kupuhou->cmid);
+        return [content::get_instance((int) $kupuhou->id), $context];
+    }
+
+    /**
+     * A new activity has a draft and nothing published; a card with no media is reported.
+     *
+     * @return void
+     */
+    public function test_draft_and_problems(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity();
+        $this->assertNull(content::get_current_version($kupuhou));
+        $draft = content::get_draft_version($context, $kupuhou);
+        $problems = content::version_problems($context, $kupuhou, (int) $draft->id);
+        $this->assertSame('problem_nocards', $problems['global'][0]['key']);
+
+        $card = $this->modgen()->create_card($kupuhou, ['noimage' => true, 'noprimary' => true, 'alttext' => '']);
+        $problems = content::version_problems($context, $kupuhou, (int) $draft->id);
+        $keys = array_column($problems['cards'][(int) $card->id], 'key');
+        $this->assertContains('problem_noimage', $keys);
+        $this->assertContains('problem_noalttext', $keys);
+        $this->assertContains('problem_noprimary', $keys);
+
+        try {
+            content::publish($context, $kupuhou);
+            $this->fail('A draft with problems was published.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('errorcannotpublish', $e->errorcode);
+        }
+    }
+
+    /**
+     * Option validation: exactly one correct choice, 2-6 choices.
+     *
+     * @return void
+     */
+    public function test_option_problems(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity();
+        $card = $this->modgen()->create_card($kupuhou, ['options' => 1]);
+        $options = content::get_options((int) $card->id);
+        $cards = content::get_cards((int) $card->versionid);
+        $keys = array_column(content::card_problems($context, $card, $options, $cards, $kupuhou), 'key');
+        $this->assertContains('problem_toofewoptions', $keys);
+
+        $card2 = $this->modgen()->create_card($kupuhou, ['options' => 3]);
+        foreach (content::get_options((int) $card2->id) as $option) {
+            content::update_option((int) $option->id, (object) ['iscorrect' => 1]);
+        }
+        $keys = array_column(content::card_problems(
+            $context,
+            $card2,
+            content::get_options((int) $card2->id),
+            $cards,
+            $kupuhou
+        ), 'key');
+        $this->assertContains('problem_manycorrect', $keys);
+    }
+
+    /**
+     * Publishing makes a version learners see; editing again works on a new draft and keeps stable ids;
+     * a text-only edit keeps the material hash, a recording change does not.
+     *
+     * @return void
+     */
+    public function test_publish_and_versions(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity();
+        $card = $this->modgen()->create_card($kupuhou, ['word' => 'āporo']);
+        $this->modgen()->create_card($kupuhou, ['word' => 'kāroti']);
+        $v1 = $this->modgen()->publish($kupuhou);
+        $kupuhou = content::get_instance((int) $kupuhou->id);
+        $this->assertSame(1, (int) $v1->versionnum);
+        $this->assertSame(2, (int) $v1->cardcount);
+        $this->assertFalse(content::draft_has_changes($context, $kupuhou));
+
+        // Edit the text of a card in a new draft.
+        $draft = content::get_draft_version($context, $kupuhou);
+        $this->assertNotEquals((int) $v1->id, (int) $draft->id);
+        $draftcards = array_values(content::get_cards((int) $draft->id));
+        $this->assertSame((int) $card->stableid, (int) $draftcards[0]->stableid);
+        content::update_card((int) $draftcards[0]->id, (object) ['word' => 'āporo whero']);
+        $changes = content::compare_with_current($context, $kupuhou, (int) $draft->id);
+        $this->assertFalse($changes['material']);
+        $this->assertTrue(content::draft_has_changes($context, $kupuhou));
+
+        // Replace the target recording: a material change.
+        content::save_file_from_string(
+            $context,
+            content::AREA_PRIMARY,
+            (int) $draftcards[0]->id,
+            $this->modgen()->audio_content('new')
+        );
+        $changes = content::compare_with_current($context, $kupuhou, (int) $draft->id);
+        $this->assertTrue($changes['material']);
+        $this->assertCount(1, $changes['changed']);
+
+        $v2 = content::publish($context, $kupuhou, content::POLICY_KEEP);
+        $this->assertSame(2, (int) $v2->versionnum);
+        $old = content::get_version((int) $v1->id, IGNORE_MISSING);
+        if ($old) {
+            $this->assertSame(content::STATUS_RETIRED, (int) $old->status);
+        }
+        $this->assertSame((int) $v2->id, (int) content::get_instance((int) $kupuhou->id)->currentversionid);
+    }
+
+    /**
+     * Discarding the draft returns to the published cards.
+     *
+     * @return void
+     */
+    public function test_discard_draft(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity();
+        $this->modgen()->create_card($kupuhou);
+        $this->modgen()->publish($kupuhou);
+        $kupuhou = content::get_instance((int) $kupuhou->id);
+        $this->modgen()->create_card($kupuhou);
+        $this->assertTrue(content::draft_has_changes($context, $kupuhou));
+        content::discard_draft($context, $kupuhou);
+        $this->assertFalse(content::draft_has_changes($context, $kupuhou));
+    }
+
+    /**
+     * Automatic distractors exclude the card itself, equivalents, excluded cards, other pools and duplicate audio.
+     *
+     * @return void
+     */
+    public function test_distractor_candidates(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity(['distractormode' => content::DISTRACTORS_AUTO]);
+        $a = $this->modgen()->create_card($kupuhou, ['word' => 'a', 'pool' => 'kai']);
+        $b = $this->modgen()->create_card($kupuhou, ['word' => 'b', 'pool' => 'kai']);
+        $c = $this->modgen()->create_card($kupuhou, ['word' => 'c', 'pool' => 'kai', 'excludedistractor' => 1]);
+        $d = $this->modgen()->create_card($kupuhou, ['word' => 'd', 'pool' => 'other']);
+        $e = $this->modgen()->create_card($kupuhou, ['word' => 'e', 'pool' => 'kai', 'equivalents' => [(int) $a->stableid]]);
+        $f = $this->modgen()->create_card($kupuhou, ['word' => 'f', 'pool' => 'KAI']);
+        $cards = content::get_cards((int) $a->versionid);
+        $candidates = content::distractor_candidates($context, $cards[$a->id], $cards, $kupuhou);
+        $ids = array_map(fn($x) => (int) $x->stableid, $candidates);
+        $this->assertContains((int) $b->stableid, $ids);
+        $this->assertContains((int) $f->stableid, $ids);
+        $this->assertNotContains((int) $a->stableid, $ids);
+        $this->assertNotContains((int) $c->stableid, $ids);
+        $this->assertNotContains((int) $d->stableid, $ids);
+        $this->assertNotContains((int) $e->stableid, $ids, 'Equivalents work in both directions.');
+        // A card without a group draws from every card.
+        $g = $this->modgen()->create_card($kupuhou, ['word' => 'g']);
+        $cards = content::get_cards((int) $a->versionid);
+        $ids = array_map(fn($x) => (int) $x->stableid, content::distractor_candidates($context, $cards[$g->id], $cards, $kupuhou));
+        $this->assertContains((int) $d->stableid, $ids);
+        $this->assertContains((int) $b->stableid, $ids);
+    }
+
+    /**
+     * Media content is checked by its bytes, not its name.
+     *
+     * @return void
+     */
+    public function test_media_sniffing(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity();
+        $card = $this->modgen()->create_card($kupuhou);
+        $this->expectException(\moodle_exception::class);
+        content::save_file_from_string($context, content::AREA_PRIMARY, (int) $card->id, '<?php echo 1; ?>');
+    }
+
+    /**
+     * Duplicating and reordering cards.
+     *
+     * @return void
+     */
+    public function test_duplicate_and_move(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$kupuhou, $context] = $this->make_activity();
+        $a = $this->modgen()->create_card($kupuhou, ['word' => 'tahi']);
+        $b = $this->modgen()->create_card($kupuhou, ['word' => 'rua']);
+        content::move_card((int) $b->id, -1);
+        $words = array_column(array_values(content::get_cards((int) $a->versionid)), 'word');
+        $this->assertSame(['rua', 'tahi'], $words);
+
+        $copyid = content::duplicate_card($context, (int) $a->id);
+        $copy = content::get_card($copyid);
+        $this->assertNotEquals((int) $a->stableid, (int) $copy->stableid);
+        $this->assertCount(3, content::get_options($copyid));
+        $this->assertNotNull(content::get_file($context, content::AREA_IMAGE, $copyid));
+    }
+}

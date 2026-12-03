@@ -1,0 +1,341 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/import_review
+
+    Import step 2: every card the import proposes, for the teacher to check and correct before anything is
+    saved. Each card shows its image, its primary recording, its secondary recordings with a correct-answer
+    radio, its metadata, mode, the existing card with the same id, and its errors and warnings. "Check again"
+    applies the corrections and shows the page again; "Import" is disabled while an included card has a
+    blocking error (the server checks again).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * cmid, actionurl, sesskey, stageid, mode, planhash, source, modetext, replace, impacttext, filecounts
+    * hascards, cardcount, cards - list of {index, number, title, include, cardkey, haskey, keylabel, word, wordlabel, alttext,
+      altlabel, missingalt, decorative, hasimage, imageurl, imagename, prompt, promptlang, translation, pool,
+      hasprimary, primaryurl, primaryname, primarylabel, needsprimary, primaryfromcorrect, hascorrectaudio,
+      correctaudiourl, correctaudioname, correctaudiolabel, auto, options [{index, cardindex, number, name,
+      audiourl, transcript, checked, isprimary, playlabel}], hasoptions, nocorrect, correctlegend, optioncount,
+      modeoptions [{value, label, selected}], modelabel, hasmatch, match {text, forced, label, options
+      [{value, label, selected}]}, errors [{text}], haserrors, warnings [{text}], haswarnings}
+    * planerrors [{text}], planwarnings [{text}], hasunmatched, unmatched [{name}], hasrejected,
+      rejected [{name, reason}], blocked, confirmlabel
+
+    Example context (json):
+    {
+        "cmid": 12,
+        "actionurl": "https://example.com/mod/kupuhou/import.php",
+        "sesskey": "abc123",
+        "stageid": 456,
+        "mode": "append",
+        "planhash": "0123456789abcdef",
+        "source": "Cards were read from slides.csv.",
+        "modetext": "The new cards are added after the 3 existing cards.",
+        "replace": false,
+        "impacttext": "1 card added, 0 updated, 0 deleted, 0 skipped.",
+        "filecounts": "4 files: 1 images, 3 recordings, 0 manifests.",
+        "hascards": true,
+        "cardcount": 1,
+        "cards": [{
+            "index": 0,
+            "number": 1,
+            "title": "Card 1",
+            "include": true,
+            "cardkey": "001",
+            "haskey": true,
+            "keylabel": "Id: 001",
+            "word": "Kāroti",
+            "wordlabel": "Word or phrase of card 1",
+            "alttext": "Carrot",
+            "altlabel": "Alt text of card 1",
+            "missingalt": false,
+            "decorative": false,
+            "hasimage": true,
+            "imageurl": "https://example.com/draftfile.php/5/user/draft/456/01.jpg",
+            "imagename": "01.jpg",
+            "prompt": "",
+            "promptlang": "",
+            "translation": "",
+            "pool": "",
+            "hasprimary": false,
+            "primaryurl": "",
+            "primaryname": "",
+            "primarylabel": "Card 1: play",
+            "needsprimary": true,
+            "primaryfromcorrect": false,
+            "hascorrectaudio": false,
+            "correctaudiourl": "",
+            "correctaudioname": "",
+            "correctaudiolabel": "",
+            "auto": false,
+            "options": [
+                {"index": 0, "cardindex": 0, "number": 1, "name": "01-a.mp3", "audiourl": "https://example.com/a.mp3",
+                 "transcript": "", "checked": false, "isprimary": false, "playlabel": "Card 1: play 01-a.mp3"},
+                {"index": 1, "cardindex": 0, "number": 2, "name": "01-b-correct.mp3", "audiourl": "https://example.com/b.mp3",
+                 "transcript": "", "checked": true, "isprimary": false, "playlabel": "Card 1: play 01-b-correct.mp3"}
+            ],
+            "hasoptions": true,
+            "nocorrect": false,
+            "correctlegend": "Correct recording of card 1",
+            "optioncount": "2 secondary recordings",
+            "modeoptions": [{"value": "follow", "label": "Follow the activity", "selected": true}],
+            "modelabel": "Mode of card 1",
+            "hasmatch": false,
+            "match": null,
+            "errors": [{"text": "There is no primary recording."}],
+            "haserrors": true,
+            "warnings": [],
+            "haswarnings": false
+        }],
+        "planerrors": [],
+        "planwarnings": [],
+        "hasunmatched": true,
+        "unmatched": [{"name": "notes.mp3"}],
+        "hasrejected": true,
+        "rejected": [{"name": "readme.txt", "reason": "Not an accepted image or audio file."}],
+        "blocked": true,
+        "confirmlabel": "Import 1 card into the draft"
+    }
+}}
+<div class="mod_kupuhou-importreview">
+    {{#planerrors}}
+        <div class="alert alert-danger" role="alert">{{text}}</div>
+    {{/planerrors}}
+    {{#planwarnings}}
+        <div class="alert alert-warning">{{text}}</div>
+    {{/planwarnings}}
+    <p>{{source}} {{filecounts}}</p>
+    <p class="{{#replace}}alert alert-warning{{/replace}}">{{modetext}}</p>
+    <p class="fw-bold">{{impacttext}}</p>
+
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="stage" value="{{stageid}}">
+        <input type="hidden" name="importmode" value="{{mode}}">
+        <input type="hidden" name="planhash" value="{{planhash}}">
+        <input type="hidden" name="step" value="review">
+
+        {{#hascards}}
+            <h3 class="h5">{{#str}} importreviewcaption, mod_kupuhou, {{cardcount}} {{/str}}</h3>
+            {{#cards}}
+                <section class="card mb-3 {{#haserrors}}border-danger{{/haserrors}}" aria-labelledby="mod_kupuhou-importcard-{{index}}">
+                    <div class="card-header d-flex flex-wrap align-items-center gap-3">
+                        <input type="hidden" name="include[{{index}}]" value="0">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" name="include[{{index}}]" value="1"
+                                id="mod_kupuhou-include-{{index}}" {{#include}}checked{{/include}}>
+                            <label class="form-check-label fw-bold" for="mod_kupuhou-include-{{index}}" id="mod_kupuhou-importcard-{{index}}">
+                                {{title}}<span class="visually-hidden"> {{#str}} importinclude, mod_kupuhou {{/str}}</span>
+                            </label>
+                        </div>
+                        {{#haskey}}<span class="badge bg-secondary">{{keylabel}}</span>{{/haskey}}
+                        {{#haserrors}}<span class="badge bg-danger">{{#str}} importerrors, mod_kupuhou {{/str}}</span>{{/haserrors}}
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                {{#hasimage}}
+                                    <img src="{{imageurl}}" alt="" class="img-fluid rounded" width="160" height="120" loading="lazy">
+                                    <div class="small text-break">{{imagename}}</div>
+                                {{/hasimage}}
+                                {{^hasimage}}
+                                    <span class="badge bg-warning text-dark">{{#str}} importnoimage, mod_kupuhou {{/str}}</span>
+                                {{/hasimage}}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="mod_kupuhou-word-{{index}}">
+                                    {{#str}} importword, mod_kupuhou {{/str}}<span class="visually-hidden"> {{wordlabel}}</span>
+                                </label>
+                                <input type="text" class="form-control mb-2" name="word[{{index}}]" value="{{word}}" maxlength="255"
+                                    id="mod_kupuhou-word-{{index}}">
+                                <label class="form-label" for="mod_kupuhou-alt-{{index}}">
+                                    {{#str}} importalttext, mod_kupuhou {{/str}}<span class="visually-hidden"> {{altlabel}}</span>
+                                </label>
+                                <input type="text" class="form-control" name="alttext[{{index}}]" value="{{alttext}}"
+                                    id="mod_kupuhou-alt-{{index}}"
+                                    {{#missingalt}}aria-describedby="mod_kupuhou-altmissing-{{index}}"{{/missingalt}}>
+                                {{#missingalt}}
+                                    <div class="small text-danger" id="mod_kupuhou-altmissing-{{index}}">
+                                        {{#str}} importwarn_noalt, mod_kupuhou {{/str}}
+                                    </div>
+                                {{/missingalt}}
+                                <input type="hidden" name="decorative[{{index}}]" value="0">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input" type="checkbox" name="decorative[{{index}}]" value="1"
+                                        id="mod_kupuhou-decorative-{{index}}" {{#decorative}}checked{{/decorative}}>
+                                    <label class="form-check-label" for="mod_kupuhou-decorative-{{index}}">
+                                        {{#str}} importdecorative, mod_kupuhou {{/str}}
+                                    </label>
+                                </div>
+                                <label class="form-label mt-2" for="mod_kupuhou-mode-{{index}}">
+                                    {{#str}} importmodelabel, mod_kupuhou {{/str}}<span class="visually-hidden"> {{modelabel}}</span>
+                                </label>
+                                <select class="form-select" name="cardmode[{{index}}]" id="mod_kupuhou-mode-{{index}}">
+                                    {{#modeoptions}}
+                                        <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                                    {{/modeoptions}}
+                                </select>
+                                <dl class="small mt-2 mb-0">
+                                    {{#prompt}}
+                                        <dt>{{#str}} importprompt, mod_kupuhou {{/str}}</dt>
+                                        <dd><span {{#promptlang}}lang="{{promptlang}}"{{/promptlang}}>{{prompt}}</span></dd>
+                                    {{/prompt}}
+                                    {{#translation}}
+                                        <dt>{{#str}} importtranslation, mod_kupuhou {{/str}}</dt>
+                                        <dd>{{translation}}</dd>
+                                    {{/translation}}
+                                    {{#pool}}
+                                        <dt>{{#str}} importpool, mod_kupuhou {{/str}}</dt>
+                                        <dd>{{pool}}</dd>
+                                    {{/pool}}
+                                </dl>
+                            </div>
+                            <div class="col-md-5">
+                                <h4 class="h6">{{#str}} importprimary, mod_kupuhou {{/str}}</h4>
+                                {{#hasprimary}}
+                                    <div class="small text-break">{{primaryname}}</div>
+                                    <audio controls preload="none" src="{{primaryurl}}" aria-label="{{primarylabel}}" class="mw-100"></audio>
+                                {{/hasprimary}}
+                                {{#needsprimary}}
+                                    <div class="small text-danger">{{#str}} importprimarymissing, mod_kupuhou {{/str}}</div>
+                                    <input type="hidden" name="primaryfromcorrect[{{index}}]" value="0">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="primaryfromcorrect[{{index}}]" value="1"
+                                            id="mod_kupuhou-primaryfromcorrect-{{index}}" {{#primaryfromcorrect}}checked{{/primaryfromcorrect}}>
+                                        <label class="form-check-label" for="mod_kupuhou-primaryfromcorrect-{{index}}">
+                                            {{#str}} importprimaryfromcorrect, mod_kupuhou {{/str}}
+                                        </label>
+                                    </div>
+                                {{/needsprimary}}
+                                {{#hascorrectaudio}}
+                                    <h4 class="h6 mt-2">{{#str}} importcorrectaudio, mod_kupuhou {{/str}}</h4>
+                                    <div class="small text-break">{{correctaudioname}}</div>
+                                    <audio controls preload="none" src="{{correctaudiourl}}" aria-label="{{correctaudiolabel}}"
+                                        class="mw-100"></audio>
+                                {{/hascorrectaudio}}
+                                {{#hasoptions}}
+                                    <fieldset class="mt-2">
+                                        <legend class="h6">
+                                            {{#str}} importsecondary, mod_kupuhou {{/str}} <span class="small fw-normal">({{optioncount}})</span>
+                                            <span class="visually-hidden">{{correctlegend}}</span>
+                                        </legend>
+                                        <ol class="list-unstyled mb-0">
+                                            {{#options}}
+                                                <li class="mb-2">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="correct[{{cardindex}}]"
+                                                            value="{{index}}" id="mod_kupuhou-correct-{{cardindex}}-{{index}}"
+                                                            {{#checked}}checked{{/checked}}>
+                                                        <label class="form-check-label text-break" for="mod_kupuhou-correct-{{cardindex}}-{{index}}">
+                                                            {{number}}. {{name}}
+                                                            {{#isprimary}}<span class="badge bg-info text-dark">{{#str}} importsameasprimary, mod_kupuhou {{/str}}</span>{{/isprimary}}
+                                                        </label>
+                                                    </div>
+                                                    {{#audiourl}}
+                                                        <audio controls preload="none" src="{{audiourl}}" aria-label="{{playlabel}}"
+                                                            class="mw-100"></audio>
+                                                    {{/audiourl}}
+                                                    {{#transcript}}<div class="small">{{transcript}}</div>{{/transcript}}
+                                                </li>
+                                            {{/options}}
+                                            <li>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="correct[{{index}}]" value="-1"
+                                                        id="mod_kupuhou-correct-{{index}}-none" {{#nocorrect}}checked{{/nocorrect}}>
+                                                    <label class="form-check-label" for="mod_kupuhou-correct-{{index}}-none">
+                                                        {{#str}} importcorrectnotset, mod_kupuhou {{/str}}
+                                                    </label>
+                                                </div>
+                                            </li>
+                                        </ol>
+                                    </fieldset>
+                                {{/hasoptions}}
+                            </div>
+                        </div>
+                        {{#hasmatch}}
+                            {{#match}}
+                                <div class="alert alert-info mt-3 mb-0">
+                                    <p class="mb-1">{{text}}</p>
+                                    {{^forced}}
+                                        <label class="visually-hidden" for="mod_kupuhou-match-{{index}}">{{label}}</label>
+                                        <select class="form-select w-auto" name="matchaction[{{index}}]" id="mod_kupuhou-match-{{index}}">
+                                            {{#options}}
+                                                <option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+                                            {{/options}}
+                                        </select>
+                                    {{/forced}}
+                                    {{#forced}}
+                                        <p class="mb-0 small">{{#str}} importmatch_replace, mod_kupuhou {{/str}}</p>
+                                    {{/forced}}
+                                </div>
+                            {{/match}}
+                        {{/hasmatch}}
+                        {{#haserrors}}
+                            <div class="alert alert-danger mt-3 mb-0" role="alert">
+                                <ul class="mb-0 ps-3">
+                                    {{#errors}}<li>{{text}}</li>{{/errors}}
+                                </ul>
+                            </div>
+                        {{/haserrors}}
+                        {{#haswarnings}}
+                            <div class="alert alert-warning mt-3 mb-0">
+                                <ul class="mb-0 ps-3">
+                                    {{#warnings}}<li>{{text}}</li>{{/warnings}}
+                                </ul>
+                            </div>
+                        {{/haswarnings}}
+                    </div>
+                </section>
+            {{/cards}}
+        {{/hascards}}
+        {{^hascards}}
+            <div class="alert alert-warning" role="alert">{{#str}} importnocards, mod_kupuhou {{/str}}</div>
+        {{/hascards}}
+
+        {{#hasunmatched}}
+            <h3 class="h5">{{#str}} importunmatched, mod_kupuhou {{/str}}</h3>
+            <ul>
+                {{#unmatched}}<li class="text-break">{{name}}</li>{{/unmatched}}
+            </ul>
+        {{/hasunmatched}}
+        {{#hasrejected}}
+            <h3 class="h5">{{#str}} importrejected, mod_kupuhou {{/str}}</h3>
+            <ul>
+                {{#rejected}}<li class="text-break">{{name}}: {{reason}}</li>{{/rejected}}
+            </ul>
+        {{/hasrejected}}
+
+        {{#blocked}}
+            <p class="alert alert-danger" id="mod_kupuhou-importblocked">{{#str}} importblocked, mod_kupuhou {{/str}}</p>
+        {{/blocked}}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <button type="submit" class="btn btn-primary" name="confirm" value="1"
+                {{#blocked}}disabled aria-describedby="mod_kupuhou-importblocked"{{/blocked}}>{{confirmlabel}}</button>
+            {{#hascards}}
+                <button type="submit" class="btn btn-secondary" name="recheck" value="1">{{#str}} importrecheck, mod_kupuhou {{/str}}</button>
+            {{/hascards}}
+            <button type="submit" class="btn btn-secondary" name="cancelimport" value="1">{{#str}} cancel, core {{/str}}</button>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,105 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/player
+
+    The learner player frame: header with counter, progress bar, card area (filled by JS), feedback and navigation.
+
+    Context variables required for this template:
+    * uniqid - id of the root element
+    * cmid - course module id
+    * sessionid - session id
+    * strings - JSON object of strings for the JS
+    * name - activity name (HTML from format_string)
+    * preview - staff preview banner
+    * revision - targeted revision session
+    * mascoturl - optional mascot image URL
+    * exiturl - URL of the activity page
+
+    Example context (json):
+    {
+        "uniqid": "kupuhou-player-1",
+        "cmid": 5,
+        "sessionid": 12,
+        "strings": "{}",
+        "name": "Kupu hou: kai",
+        "preview": false,
+        "revision": false,
+        "mascoturl": "",
+        "exiturl": "https://example.com/mod/kupuhou/view.php?id=5"
+    }
+}}
+<div class="kupuhou-player" id="{{uniqid}}" data-region="kupuhou-player" data-cmid="{{cmid}}"
+     data-sessionid="{{sessionid}}" data-strings="{{strings}}">
+    <div class="kupuhou-panel">
+        <div class="kupuhou-header">
+            <div class="kupuhou-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M2 5.5c3-1.5 6.5-1.5 10 1 3.5-2.5 7-2.5 10-1v13c-3-1.5-6.5-1.5-10 1-3.5-2.5-7-2.5-10-1z"/>
+                    <path d="M12 6.5v13"/>
+                </svg>
+            </div>
+            <div class="kupuhou-titles">
+                <h2 class="kupuhou-title">{{{name}}}</h2>
+                <p class="kupuhou-subtitle">
+                    {{#revision}}{{#str}}revisionsubtitle, mod_kupuhou{{/str}}{{/revision}}
+                    {{^revision}}{{#str}}playersubtitle, mod_kupuhou{{/str}}{{/revision}}
+                </p>
+            </div>
+            <div class="kupuhou-counter" data-region="counter"></div>
+        </div>
+        <div class="progress kupuhou-progress" role="progressbar" aria-label="{{#str}}progresslabel, mod_kupuhou{{/str}}"
+             aria-valuemin="0" aria-valuenow="0" aria-valuemax="1">
+            <div class="progress-bar kupuhou-progress-bar" data-region="progress"></div>
+        </div>
+        <p class="kupuhou-progress-text" data-region="progress-text"></p>
+        {{#preview}}
+        <div class="alert alert-info kupuhou-preview-banner">{{#str}}previewbanner, mod_kupuhou{{/str}}</div>
+        {{/preview}}
+        <div class="kupuhou-body{{#mascoturl}} kupuhou-has-mascot{{/mascoturl}}">
+            {{#mascoturl}}
+            <div class="kupuhou-mascot">
+                <div class="kupuhou-bubble">
+                    <span class="kupuhou-bubble-main">{{#str}}instruction, mod_kupuhou{{/str}}</span>
+                </div>
+                <img class="kupuhou-mascot-img" src="{{mascoturl}}" alt="">
+            </div>
+            {{/mascoturl}}
+            <div class="kupuhou-stage" data-region="card">
+                <div class="kupuhou-loading">{{#pix}}i/loading, core{{/pix}} {{#str}}loading, mod_kupuhou{{/str}}</div>
+            </div>
+        </div>
+        <div class="kupuhou-feedback" data-region="feedback" role="status" aria-live="polite"></div>
+        <div class="kupuhou-nav">
+            <button type="button" class="btn kupuhou-btn-outline" data-action="prev">
+                <span aria-hidden="true">&lsaquo;</span> {{#str}}previous, mod_kupuhou{{/str}}
+            </button>
+            <div class="kupuhou-dots" data-region="dots"></div>
+            <button type="button" class="btn kupuhou-btn-outline" data-action="next" aria-describedby="{{uniqid}}-nexthint">
+                <span data-region="nextlabel">{{#str}}next, mod_kupuhou{{/str}}</span> <span aria-hidden="true">&rsaquo;</span>
+            </button>
+        </div>
+        <p class="kupuhou-nexthint" id="{{uniqid}}-nexthint" data-region="nexthint"></p>
+        <p class="kupuhou-exit"><a href="{{exiturl}}">{{#str}}exitpractice, mod_kupuhou{{/str}}</a></p>
+    </div>
+</div>
+{{#js}}
+require(['mod_kupuhou/player'], function(player) {
+    player.init('{{uniqid}}');
+});
+{{/js}}

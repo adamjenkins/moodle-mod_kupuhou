@@ -1,0 +1,122 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_kupuhou/report_learner
+
+    One learner's history: every session in order, and for each card the choices shown (letters in display order,
+    with the written word for staff), each submitted choice and its result, attempts, playback starts and times.
+
+    Context variables required for this template:
+    * fullname - learner name (plain text)
+    * sessions - list of title, details, textsupport, hascards, cards (number, word, idnote, choices (letter, label,
+      iscorrect), responses (letter, iscorrect, result, time), hasresponses, firstresult, attempts, playback, skipped,
+      seen, matched)
+    * hassessions - bool
+    * summaryplays - number
+    * canreset, reseturl
+
+    Example context (json):
+    {
+        "fullname": "Aroha Ngata",
+        "sessions": [
+            {"title": "Session 1: Full practice (finished)", "details": "Version 1 · started 3/12/26, 10:00 · finished 3/12/26, 10:12",
+                "textsupport": false, "hascards": true, "cards": [
+                {"number": 1, "word": "kāroti", "idnote": "ID 3", "choices": [
+                    {"letter": "A", "label": "karaka", "iscorrect": false},
+                    {"letter": "B", "label": "kāroti", "iscorrect": true}
+                ], "responses": [
+                    {"letter": "A", "iscorrect": false, "result": "Incorrect", "time": "3/12/26, 10:01"},
+                    {"letter": "B", "iscorrect": true, "result": "Correct", "time": "3/12/26, 10:02"}
+                ], "hasresponses": true, "firstresult": "Incorrect", "attempts": 2, "playback": "3 · 2",
+                    "skipped": "No", "seen": "3/12/26, 10:00", "matched": "3/12/26, 10:02"}
+            ]}
+        ],
+        "hassessions": true,
+        "summaryplays": 4,
+        "canreset": true,
+        "reseturl": "https://example.com/mod/kupuhou/reset.php?id=1&userid=5"
+    }
+}}
+<div class="mod-kupuhou-report-learner">
+    <h3 class="h4">{{fullname}}</h3>
+    <p class="small text-muted">{{#str}} report_learnerhistorynote, mod_kupuhou {{/str}}</p>
+    <p>{{#str}} report_playsummary, mod_kupuhou {{/str}}: {{summaryplays}}</p>
+    {{#canreset}}
+    <p><a class="btn btn-outline-danger btn-sm" href="{{reseturl}}">{{#str}} reset_learner, mod_kupuhou {{/str}}</a></p>
+    {{/canreset}}
+    {{^hassessions}}
+    <p class="alert alert-info">{{#str}} report_nosessions, mod_kupuhou {{/str}}</p>
+    {{/hassessions}}
+    {{#sessions}}
+    <section class="mb-4">
+        <h4 class="h5">{{title}}</h4>
+        <p class="small text-muted mb-2">{{details}}{{#textsupport}} · {{#str}} report_textsupport, mod_kupuhou {{/str}}{{/textsupport}}</p>
+        {{#hascards}}
+        <div class="table-responsive">
+            <table class="table table-sm generaltable">
+                <caption class="visually-hidden">{{title}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} report_col_cardnumber, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_word, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_shown, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_responses, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_firstresult, mod_kupuhou {{/str}}</th>
+                        <th scope="col" class="text-end">{{#str}} report_col_attempts, mod_kupuhou {{/str}}</th>
+                        <th scope="col" class="text-end">{{#str}} report_col_playbackcard, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_skipped, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_firstseen, mod_kupuhou {{/str}}</th>
+                        <th scope="col">{{#str}} report_col_matchedtime, mod_kupuhou {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#cards}}
+                    <tr>
+                        <td>{{number}}</td>
+                        <th scope="row" class="fw-normal">{{word}}<span class="d-block small text-muted">{{idnote}}</span></th>
+                        <td>
+                            <ul class="list-unstyled mb-0">
+                                {{#choices}}
+                                <li><span class="fw-bold">{{letter}}</span> {{label}}{{#iscorrect}} <span class="badge bg-success">{{#str}} report_correctanswer, mod_kupuhou {{/str}}</span>{{/iscorrect}}</li>
+                                {{/choices}}
+                            </ul>
+                        </td>
+                        <td>
+                            {{#hasresponses}}
+                            <ol class="mb-0 ps-3">
+                                {{#responses}}
+                                <li><span class="fw-bold">{{letter}}</span> {{result}} <span class="small text-muted">{{time}}</span></li>
+                                {{/responses}}
+                            </ol>
+                            {{/hasresponses}}
+                            {{^hasresponses}}—{{/hasresponses}}
+                        </td>
+                        <td>{{firstresult}}</td>
+                        <td class="text-end">{{attempts}}</td>
+                        <td class="text-end">{{playback}}</td>
+                        <td>{{skipped}}</td>
+                        <td>{{seen}}</td>
+                        <td>{{matched}}</td>
+                    </tr>
+                    {{/cards}}
+                </tbody>
+            </table>
+        </div>
+        {{/hascards}}
+    </section>
+    {{/sessions}}
+</div>
