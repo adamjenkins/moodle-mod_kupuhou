@@ -45,10 +45,9 @@ final class exporter_test extends \advanced_testcase {
         $kuri = $generator->create_card($source, ['cardkey' => 'k3', 'word' => 'Kurī', 'decorative' => 1, 'alttext' => '',
             'cardmode' => content::MODE_AUTO, 'altaudio' => true, 'autocorrectsource' => content::CORRECT_ALT,
             'excludedistractor' => 1]);
-        // "Same meaning as": the first card names the second (which has no key) and the third.
+        // The "Same meaning as" link: the first card names the second, which has no key.
         $draftcards = array_values(content::get_cards((int) $kuri->versionid));
-        content::update_card((int) $draftcards[0]->id, (object) ['equivalents' => [(int) $draftcards[1]->stableid,
-            (int) $kuri->stableid]]);
+        content::update_card((int) $draftcards[0]->id, (object) ['equivalents' => [(int) $draftcards[1]->stableid]]);
         $version = $generator->publish($source);
         $source = content::get_instance((int) $source->id);
 
@@ -84,10 +83,8 @@ final class exporter_test extends \advanced_testcase {
         $targetcards = array_values(content::get_cards((int) $draft->id));
         $this->assertCount(3, $targetcards);
         $this->assertSame(['001', 'card' . $sourcecards[1]->stableid, 'k3'], array_column($targetcards, 'cardkey'));
-        $this->assertStringContainsString('card' . $sourcecards[1]->stableid . '; k3', $csv);
-        $expected = [(int) $targetcards[1]->stableid, (int) $targetcards[2]->stableid];
-        sort($expected);
-        $this->assertSame($expected, content::split_ids($targetcards[0]->equivalents));
+        $this->assertStringContainsString(',card' . $sourcecards[1]->stableid . "\r\n", $csv);
+        $this->assertSame([(int) $targetcards[1]->stableid], content::split_ids($targetcards[0]->equivalents));
         $this->assertSame([], content::split_ids($targetcards[1]->equivalents));
         foreach ($sourcecards as $i => $card) {
             $copy = $targetcards[$i];

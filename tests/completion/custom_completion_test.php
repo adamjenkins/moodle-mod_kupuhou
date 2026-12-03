@@ -149,10 +149,30 @@ final class custom_completion_test extends \advanced_testcase {
         $pres = array_values(engine::get_presentations((int) $session->id));
         foreach ($pres as $index => $p) {
             $choice = $DB->get_record('kupuhou_choice', ['presid' => $p->id], '*', IGNORE_MULTIPLE);
-            $this->assertTrue(engine::record_playback($kupuhou, $context, $userid, engine::PLAY_PRIMARY, (int) $session->id,
-                (int) $p->id, 0, 0, false, 'p' . $p->id));
-            $this->assertTrue(engine::record_playback($kupuhou, $context, $userid, engine::PLAY_SECONDARY,
-                (int) $session->id, (int) $p->id, (int) $choice->id, 0, false, 'c' . $p->id));
+            $this->assertTrue(engine::record_playback(
+                $kupuhou,
+                $context,
+                $userid,
+                engine::PLAY_PRIMARY,
+                (int) $session->id,
+                (int) $p->id,
+                0,
+                0,
+                false,
+                'p' . $p->id
+            ));
+            $this->assertTrue(engine::record_playback(
+                $kupuhou,
+                $context,
+                $userid,
+                engine::PLAY_SECONDARY,
+                (int) $session->id,
+                (int) $p->id,
+                (int) $choice->id,
+                0,
+                false,
+                'c' . $p->id
+            ));
             if ($index < count($pres) - 1) {
                 $session = engine::go_to($session, $index + 1);
             }

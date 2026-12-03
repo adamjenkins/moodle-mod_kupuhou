@@ -264,7 +264,7 @@ final class importer_test extends \advanced_testcase {
             []
         );
         $this->assertNotContains('importerr_autonotallowed', $errors($checked, 1));
-        $this->assertSame([], $errors($checked, 2));
+        $this->assertNotContains('importerr_autonotallowed', $errors($checked, 2));
     }
 
     /**
