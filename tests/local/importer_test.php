@@ -215,6 +215,115 @@ final class importer_test extends \advanced_testcase {
     }
 
     /**
+     * With "Allow automatic distractors" off, only a card that already uses them may be imported as automatic.
+     *
+     * @return void
+     */
+    public function test_check_auto_not_allowed(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context, $generator] = $this->setup_activity();
+        $generator->create_card($kupuhou, ['cardkey' => 'k1', 'word' => 'Kuri', 'cardmode' => content::MODE_AUTO]);
+        $generator->create_card($kupuhou, ['cardkey' => 'k3', 'word' => 'Ika', 'cardmode' => content::MODE_MANUAL]);
+        $csv = "id,word,image,alt,promptaudio,mode\n"
+            . "k1,Kuri,i.png,Dog,p1.mp3,auto\n"
+            . "k2,Ngeru,i.png,Cat,p2.mp3,auto\n"
+            . "k3,Ika,i.png,Fish,x.mp3,auto\n";
+        $paths = ['i.png' => importer::KIND_IMAGE, 'p1.mp3' => importer::KIND_AUDIO, 'p2.mp3' => importer::KIND_AUDIO,
+            'x.mp3' => importer::KIND_AUDIO];
+        $plan = importer::parse_manifest($csv, $paths);
+        $plan = importer::apply_choices($plan, [0 => ['matchaction' => importer::MATCH_UPDATE],
+            2 => ['matchaction' => importer::MATCH_UPDATE]]);
+        $errors = fn(array $plan, int $i) => array_column($plan['cards'][$i]['errors'], 'key');
+
+        $checked = importer::check($plan, $context, $kupuhou, false, []);
+        $this->assertSame([[], [], []], [$errors($checked, 0), $errors($checked, 1), $errors($checked, 2)]);
+
+        set_config('allowauto', 0, 'mod_kupuhou');
+        $this->assertFalse(content::auto_allowed());
+        $checked = importer::check($plan, $context, $kupuhou, false, []);
+        // The card that is already automatic keeps it; a new card and a manual card may not become automatic.
+        $this->assertSame([], $errors($checked, 0));
+        $this->assertSame(['importerr_autonotallowed'], $errors($checked, 1));
+        $this->assertSame(['importerr_autonotallowed'], $errors($checked, 2));
+        $this->assertTrue(importer::has_blocking($checked));
+        // Adding the existing automatic card's id as a new card is not "already automatic" either.
+        $checked = importer::check(
+            importer::apply_choices($plan, [0 => ['matchaction' => importer::MATCH_NEW]]),
+            $context,
+            $kupuhou,
+            false,
+            []
+        );
+        $this->assertSame(['importerr_autonotallowed'], $errors($checked, 0));
+        // Manual or "follow" is accepted.
+        $checked = importer::check(
+            importer::apply_choices($plan, [1 => ['mode' => importer::MODE_MANUAL], 2 => ['mode' => importer::MODE_FOLLOW]]),
+            $context,
+            $kupuhou,
+            false,
+            []
+        );
+        $this->assertNotContains('importerr_autonotallowed', $errors($checked, 1));
+        $this->assertSame([], $errors($checked, 2));
+    }
+
+    /**
+     * The sameas column links cards of the import and existing cards; unknown ids are warned about and left out.
+     *
+     * @return void
+     */
+    public function test_apply_sameas(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context, $generator] = $this->setup_activity();
+        $old = $generator->create_card($kupuhou, ['cardkey' => 'old', 'word' => 'Karaka']);
+        $files = $this->manifest_files($generator, "id,word,image,alt,promptaudio,mode,sameas\n"
+            . "a,Ārani,i.png,Orange,p1.mp3,auto,b; old; nowhere\n"
+            . "b,Ōrena,i.png,Orange,p2.mp3,auto,a\n"
+            . "c,Kōwhai,i.png,Yellow,x.mp3,auto,\n");
+        $staged = importer::stage($this->make_upload([], $files));
+        $plan = importer::check(importer::build_plan($staged['draftitemid']), $context, $kupuhou, false, []);
+        $this->assertSame(['b', 'old', 'nowhere'], $plan['cards'][0]['sameas']);
+        $this->assertContains(['key' => 'importwarn_sameasunknown', 'a' => 'nowhere'], $plan['cards'][0]['warnings']);
+        $this->assertFalse(importer::has_blocking($plan));
+        importer::apply($context, $kupuhou, $staged['draftitemid'], $plan, false);
+
+        $draft = content::get_draft_version($context, $kupuhou, false);
+        $cards = [];
+        foreach (content::get_cards((int) $draft->id) as $card) {
+            $cards[$card->cardkey] = $card;
+        }
+        $expected = [(int) $cards['b']->stableid, (int) $old->stableid];
+        sort($expected);
+        $this->assertSame($expected, content::split_ids($cards['a']->equivalents));
+        $this->assertSame([(int) $cards['a']->stableid], content::split_ids($cards['b']->equivalents));
+        $this->assertSame([], content::split_ids($cards['c']->equivalents));
+    }
+
+    /**
+     * Without a sameas column, an updated card keeps its "Same meaning as" links.
+     *
+     * @return void
+     */
+    public function test_apply_without_sameas_keeps_links(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context, $generator] = $this->setup_activity();
+        $two = $generator->create_card($kupuhou, ['cardkey' => '002', 'word' => 'Rua']);
+        $generator->create_card($kupuhou, ['cardkey' => '001', 'word' => 'Tahi', 'equivalents' => (string) $two->stableid]);
+        $files = $this->manifest_files($generator, "id,word,image,alt,promptaudio,audio1,audio2,correct\n"
+            . "001,Tahi hou,i.png,One,p1.mp3,p1.mp3,x.mp3,1\n");
+        $staged = importer::stage($this->make_upload([], $files));
+        $plan = importer::apply_choices(
+            importer::build_plan($staged['draftitemid']),
+            [0 => ['matchaction' => importer::MATCH_UPDATE]]
+        );
+        importer::apply($context, $kupuhou, $staged['draftitemid'], $plan, false);
+        $draft = content::get_draft_version($context, $kupuhou, false);
+        $tahi = array_values(array_filter(content::get_cards((int) $draft->id), fn($c) => $c->cardkey === '001'))[0];
+        $this->assertSame('Tahi hou', $tahi->word);
+        $this->assertSame([(int) $two->stableid], content::split_ids($tahi->equivalents));
+    }
+
+    /**
      * An unusable manifest is an error of the whole plan, never a fallback to file names.
      *
      * @return void
@@ -405,10 +514,10 @@ final class importer_test extends \advanced_testcase {
         $this->resetAfterTest();
         [$kupuhou, $context, $generator] = $this->setup_activity();
         $files = ['slides.csv' => exporter::example_manifest()];
-        foreach (['karoti', 'karaka', 'kowhai'] as $name) {
+        foreach (['karoti', 'karaka', 'kowhai', 'arani'] as $name) {
             $files['images/' . $name . '.png'] = $generator->image_content();
         }
-        foreach (['karoti', 'karoti-alt', 'karaka', 'kowhai'] as $name) {
+        foreach (['karoti', 'karoti-alt', 'karaka', 'kowhai', 'arani'] as $name) {
             $files['audio/' . $name . '.mp3'] = $generator->audio_content($name);
         }
         $staged = importer::stage($this->make_upload([], $files));
@@ -436,18 +545,21 @@ final class importer_test extends \advanced_testcase {
             fn($e) => $e instanceof \mod_kupuhou\event\cards_imported
         ));
         $sink->close();
-        $this->assertSame(['added' => 3, 'updated' => 0, 'deleted' => 0], $result);
+        $this->assertSame(['added' => 4, 'updated' => 0, 'deleted' => 0], $result);
         $this->assertCount(1, $events);
-        $this->assertSame(3, $events[0]->other['count']);
+        $this->assertSame(4, $events[0]->other['count']);
         $this->assertSame([], importer::get_staged_files($staged['draftitemid']));
 
         // Nothing is published.
         $this->assertEmpty($DB->get_field('kupuhou', 'currentversionid', ['id' => $kupuhou->id]));
         $draft = content::get_draft_version($context, $kupuhou, false);
         $cards = array_values(content::get_cards((int) $draft->id));
-        $this->assertSame(['Kāroti', 'Karaka', 'Kōwhai'], array_column($cards, 'word'));
-        $this->assertSame(['001', '002', '003'], array_column($cards, 'cardkey'));
-        [$karoti, $karaka, $kowhai] = $cards;
+        $this->assertSame(['Kāroti', 'Karaka', 'Kōwhai', 'Ārani'], array_column($cards, 'word'));
+        $this->assertSame(['001', '002', '003', '004'], array_column($cards, 'cardkey'));
+        [$karoti, $karaka, $kowhai, $arani] = $cards;
+        // Karaka and Ārani have the same meaning.
+        $this->assertSame([(int) $arani->stableid], content::split_ids($karaka->equivalents));
+        $this->assertSame([(int) $karaka->stableid], content::split_ids($arani->equivalents));
 
         $sources = function (\stdClass $card): array {
             return array_map(

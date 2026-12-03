@@ -42,9 +42,13 @@ final class exporter_test extends \advanced_testcase {
             'options' => 2, 'correct' => 0, 'transcripts' => ['kāroti', 'karaka']]);
         $generator->create_card($source, ['word' => 'Kōwhai', 'alttext' => 'Kōwhai tree', 'options' => 6, 'correct' => 5,
             'correctsource' => 'own', 'translation' => 'Yellow', 'fade' => 1, 'fadewidth' => 30]);
-        $generator->create_card($source, ['cardkey' => 'k3', 'word' => 'Kurī', 'decorative' => 1, 'alttext' => '',
+        $kuri = $generator->create_card($source, ['cardkey' => 'k3', 'word' => 'Kurī', 'decorative' => 1, 'alttext' => '',
             'cardmode' => content::MODE_AUTO, 'altaudio' => true, 'autocorrectsource' => content::CORRECT_ALT,
             'excludedistractor' => 1]);
+        // "Same meaning as": the first card names the second (which has no key) and the third.
+        $draftcards = array_values(content::get_cards((int) $kuri->versionid));
+        content::update_card((int) $draftcards[0]->id, (object) ['equivalents' => [(int) $draftcards[1]->stableid,
+            (int) $kuri->stableid]]);
         $version = $generator->publish($source);
         $source = content::get_instance((int) $source->id);
 
@@ -80,6 +84,11 @@ final class exporter_test extends \advanced_testcase {
         $targetcards = array_values(content::get_cards((int) $draft->id));
         $this->assertCount(3, $targetcards);
         $this->assertSame(['001', 'card' . $sourcecards[1]->stableid, 'k3'], array_column($targetcards, 'cardkey'));
+        $this->assertStringContainsString('card' . $sourcecards[1]->stableid . '; k3', $csv);
+        $expected = [(int) $targetcards[1]->stableid, (int) $targetcards[2]->stableid];
+        sort($expected);
+        $this->assertSame($expected, content::split_ids($targetcards[0]->equivalents));
+        $this->assertSame([], content::split_ids($targetcards[1]->equivalents));
         foreach ($sourcecards as $i => $card) {
             $copy = $targetcards[$i];
             foreach (
@@ -176,21 +185,22 @@ final class exporter_test extends \advanced_testcase {
     public function test_example_manifest(): void {
         $this->resetAfterTest();
         $paths = [];
-        foreach (['karoti', 'karaka', 'kowhai'] as $name) {
+        foreach (['karoti', 'karaka', 'kowhai', 'arani'] as $name) {
             $paths['images/' . $name . '.png'] = importer::KIND_IMAGE;
         }
-        foreach (['karoti', 'karoti-alt', 'karaka', 'kowhai'] as $name) {
+        foreach (['karoti', 'karoti-alt', 'karaka', 'kowhai', 'arani'] as $name) {
             $paths['audio/' . $name . '.mp3'] = importer::KIND_AUDIO;
         }
         $plan = importer::parse_manifest(exporter::example_manifest(), $paths);
         $this->assertSame([], $plan['errors']);
-        $this->assertSame(['Kāroti', 'Karaka', 'Kōwhai'], array_column($plan['cards'], 'word'));
-        $this->assertSame([1, 0, 2], array_column($plan['cards'], 'correct'));
-        $this->assertSame(['Carrot', 'Orange', 'Kōwhai tree'], array_column($plan['cards'], 'alttext'));
+        $this->assertSame(['Kāroti', 'Karaka', 'Kōwhai', 'Ārani'], array_column($plan['cards'], 'word'));
+        $this->assertSame([1, 0, 2, 1], array_column($plan['cards'], 'correct'));
+        $this->assertSame(['Carrot', 'Orange', 'Kōwhai tree', 'Orange'], array_column($plan['cards'], 'alttext'));
         $this->assertSame(
-            [importer::MODE_MANUAL, importer::MODE_MANUAL, importer::MODE_MANUAL],
+            [importer::MODE_MANUAL, importer::MODE_MANUAL, importer::MODE_MANUAL, importer::MODE_MANUAL],
             array_column($plan['cards'], 'mode')
         );
+        $this->assertSame([[], ['004'], [], ['002']], array_column($plan['cards'], 'sameas'));
         $this->assertSame([], $plan['unmatched']);
     }
 

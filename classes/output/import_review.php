@@ -17,6 +17,7 @@
 namespace mod_kupuhou\output;
 
 use mod_kupuhou\form\import_form;
+use mod_kupuhou\local\content;
 use mod_kupuhou\local\importer;
 use moodle_url;
 use renderer_base;
@@ -88,6 +89,7 @@ class import_review implements \renderable, \templatable {
             $problems
         );
         $replace = $this->mode === import_form::MODE_REPLACE;
+        $autoallowed = content::auto_allowed();
 
         $cards = [];
         foreach ($this->plan['cards'] as $index => $card) {
@@ -112,7 +114,11 @@ class import_review implements \renderable, \templatable {
             if ($card['mode'] === importer::MODE_CONFLICT) {
                 $modeoptions[] = ['value' => '', 'label' => get_string('importmode_choose', 'mod_kupuhou'), 'selected' => true];
             }
-            foreach ([importer::MODE_FOLLOW, importer::MODE_MANUAL, importer::MODE_AUTO] as $value) {
+            $modes = [importer::MODE_FOLLOW, importer::MODE_MANUAL];
+            if ($autoallowed || $card['mode'] === importer::MODE_AUTO) {
+                $modes[] = importer::MODE_AUTO;
+            }
+            foreach ($modes as $value) {
                 $modeoptions[] = ['value' => $value, 'label' => get_string('importmode_' . $value, 'mod_kupuhou'),
                     'selected' => $card['mode'] === $value];
             }

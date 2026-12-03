@@ -112,6 +112,10 @@ final class exporter {
                 'correctaudio' => $m['alt'],
                 'pool' => (string) $card->pool,
                 'excludedistractor' => empty($card->excludedistractor) ? '0' : '1',
+                'sameas' => implode('; ', array_map(
+                    fn($stableid) => self::card_key($bystable[$stableid]),
+                    array_filter(content::split_ids($card->equivalents), fn($stableid) => isset($bystable[$stableid]))
+                )),
             ];
             // Options of a card that is always automatic are not used: they are left out so the row stays unambiguous.
             if ((int) $card->cardmode !== content::MODE_AUTO) {
@@ -168,7 +172,7 @@ final class exporter {
             $header[] = 'transcript' . $i;
         }
         return array_merge($header, ['correct', 'fade', 'fadewidth', 'primarytranscript', 'translation', 'notes', 'mode',
-            'correctaudio', 'pool', 'excludedistractor']);
+            'correctaudio', 'pool', 'excludedistractor', 'sameas']);
     }
 
     /**
@@ -206,19 +210,22 @@ final class exporter {
     }
 
     /**
-     * An example manifest (the manual-mode example of the design brief, with shared recordings and macrons).
+     * An example manifest (the manual-mode example of the design brief, with shared recordings and macrons, and a
+     * fourth card with the same meaning as the second).
      *
      * @return string CSV text (UTF-8 with BOM)
      */
     public static function example_manifest(): string {
         $rows = [
-            ['id', 'word', 'image', 'alt', 'promptaudio', 'audio1', 'audio2', 'audio3', 'correct', 'mode'],
+            ['id', 'word', 'image', 'alt', 'promptaudio', 'audio1', 'audio2', 'audio3', 'correct', 'mode', 'sameas'],
             ['001', 'Kāroti', 'images/karoti.png', 'Carrot', 'audio/karoti.mp3', 'audio/karaka.mp3', 'audio/karoti-alt.mp3',
-                'audio/kowhai.mp3', '2', 'manual'],
+                'audio/kowhai.mp3', '2', 'manual', ''],
             ['002', 'Karaka', 'images/karaka.png', 'Orange', 'audio/karaka.mp3', 'audio/karaka.mp3', 'audio/kowhai.mp3',
-                'audio/karoti.mp3', '1', 'manual'],
+                'audio/karoti.mp3', '1', 'manual', '004'],
             ['003', 'Kōwhai', 'images/kowhai.png', 'Kōwhai tree', 'audio/kowhai.mp3', 'audio/karoti.mp3', 'audio/karaka.mp3',
-                'audio/kowhai.mp3', '3', 'manual'],
+                'audio/kowhai.mp3', '3', 'manual', ''],
+            ['004', 'Ārani', 'images/arani.png', 'Orange', 'audio/arani.mp3', 'audio/karoti.mp3', 'audio/arani.mp3',
+                'audio/kowhai.mp3', '2', 'manual', '002'],
         ];
         return self::to_csv($rows);
     }

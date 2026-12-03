@@ -104,7 +104,7 @@ final class importer {
     /** @var string[] Manifest columns this importer understands (audioN and transcriptN are matched by pattern). */
     const KNOWN_COLUMNS = ['id', 'word', 'image', 'alt', 'alttext', 'decorative', 'prompt', 'promptlang', 'promptaudio',
         'correct', 'fade', 'fadewidth', 'primarytranscript', 'translation', 'notes', 'mode', 'correctaudio', 'pool',
-        'excludedistractor'];
+        'excludedistractor', 'sameas'];
 
     /** @var array Card field => manifest column that sets it (used to keep old values when updating a card). */
     const FIELD_COLUMNS = [
@@ -704,6 +704,7 @@ final class importer {
             $card['notes'] = $get('notes');
             $card['pool'] = $get('pool');
             $card['excludedistractor'] = self::truthy($get('excludedistractor')) ? 1 : 0;
+            $card['sameas'] = self::split_keys($get('sameas'));
             if ($get('fade') !== '') {
                 $card['fade'] = self::truthy($get('fade')) ? 1 : 0;
             }
@@ -1031,6 +1032,12 @@ final class importer {
             }
         }
 
+        $autoallowed = content::auto_allowed();
+        // Ids a "sameas" cell may name: the cards of this import and, when appending, the existing cards.
+        $knownkeys = array_fill_keys(array_keys($keycount), true);
+        if (!$replace) {
+            $knownkeys += array_fill_keys(array_map('strval', array_keys($bykey)), true);
+        }
         $impact = ['add' => 0, 'update' => 0, 'delete' => 0, 'skip' => 0, 'existing' => count($existing)];
         foreach ($plan['cards'] as $index => $card) {
             $errors = $card['parseerrors'];
@@ -1056,6 +1063,10 @@ final class importer {
             ) {
                 $errors[] = ['key' => 'importerr_noimage', 'a' => null];
             }
+            if ($card['mode'] === self::MODE_AUTO && !$autoallowed && !self::keeps_auto($card, $old)) {
+                // The site no longer allows automatic distractors: only a card that already uses them keeps them.
+                $errors[] = ['key' => 'importerr_autonotallowed', 'a' => null];
+            }
             if ($card['mode'] === self::MODE_CONFLICT) {
                 $errors[] = ['key' => 'importerr_modeconflict', 'a' => null];
             } else if (!$auto) {
@@ -1078,6 +1089,11 @@ final class importer {
             }
             if ($card['cardkey'] !== '' && ($keycount[$card['cardkey']] ?? 0) > 1) {
                 $errors[] = ['key' => 'importerr_duplicateid', 'a' => $card['cardkey']];
+            }
+            foreach ($card['sameas'] as $ref) {
+                if ($ref !== $card['cardkey'] && !isset($knownkeys[$ref])) {
+                    $warnings[] = ['key' => 'importwarn_sameasunknown', 'a' => $ref];
+                }
             }
             if (!$card['decorative'] && $card['alttext'] === '') {
                 $warnings[] = ['key' => 'importwarn_noalt', 'a' => null];
@@ -1107,6 +1123,17 @@ final class importer {
         $impact['delete'] = $replace ? $impact['existing'] - $impact['update'] : 0;
         $plan['impact'] = $impact;
         return $plan;
+    }
+
+    /**
+     * Whether a planned card updates an existing card that already uses automatic distractors.
+     *
+     * @param array $card plan card (its 'matchaction' set)
+     * @param stdClass|null $old the existing card with the same id
+     * @return bool
+     */
+    public static function keeps_auto(array $card, ?stdClass $old): bool {
+        return $old !== null && $card['matchaction'] === self::MATCH_UPDATE && (int) $old->cardmode === content::MODE_AUTO;
     }
 
     /**
@@ -1257,6 +1284,33 @@ final class importer {
                     if ($record->source === content::SOURCE_OWN) {
                         content::save_file_from_stored_file($context, content::AREA_OPTION, $optionid, $files[$path]);
                     }
+                }
+            }
+
+            // Pass 3: "Same meaning as", from the sameas column (without it, an updated card keeps its links).
+            if (isset($columns['sameas'])) {
+                $stablebykey = [];
+                if (!$replace) {
+                    foreach ($existing as $old) {
+                        if (trim((string) $old->cardkey) !== '' && !in_array((int) $old->id, $olddelete, true)) {
+                            $stablebykey[(string) $old->cardkey] ??= (int) $old->stableid;
+                        }
+                    }
+                }
+                foreach ($written as $index => $info) {
+                    $card = $plan['cards'][$index];
+                    if ($card['cardkey'] !== '' && $card['matchaction'] !== self::MATCH_NEW) {
+                        $stablebykey[$card['cardkey']] = $info['stableid'];
+                    }
+                }
+                foreach ($written as $index => $info) {
+                    $ids = [];
+                    foreach ($plan['cards'][$index]['sameas'] as $ref) {
+                        if (isset($stablebykey[$ref]) && $stablebykey[$ref] !== $info['stableid']) {
+                            $ids[] = $stablebykey[$ref];
+                        }
+                    }
+                    content::update_card($info['id'], (object) ['equivalents' => $ids]);
                 }
             }
 
@@ -1432,6 +1486,7 @@ final class importer {
             'notes' => '',
             'pool' => '',
             'excludedistractor' => 0,
+            'sameas' => [],
             'fade' => null,
             'fadewidth' => null,
             'mode' => self::MODE_FOLLOW,
@@ -1461,6 +1516,17 @@ final class importer {
     private static function clean_key(string $value): string {
         $value = trim(clean_param($value, PARAM_TEXT));
         return \core_text::substr($value, 0, 100);
+    }
+
+    /**
+     * The card ids of a "sameas" cell: separated by ; (or , or |), cleaned, without blanks and repeats.
+     *
+     * @param string $value raw cell
+     * @return string[]
+     */
+    public static function split_keys(string $value): array {
+        $keys = array_map(fn($key) => self::clean_key($key), preg_split('/[;,|]/', $value));
+        return array_values(array_unique(array_filter($keys, fn($key) => $key !== '')));
     }
 
     /**

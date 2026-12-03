@@ -135,6 +135,38 @@ final class custom_completion_test extends \advanced_testcase {
     }
 
     /**
+     * Rule "answer every card": playing every card's recordings without answering does not count.
+     *
+     * @return void
+     */
+    public function test_interacted_needs_answers_not_plays(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$kupuhou, $context, , $student] = $this->setup_rule(progress::RULE_INTERACTED);
+        $this->setUser($student);
+        $userid = (int) $student->id;
+        $session = engine::start_session($kupuhou, $context, $userid, engine::TYPE_FULL);
+        $pres = array_values(engine::get_presentations((int) $session->id));
+        foreach ($pres as $index => $p) {
+            $choice = $DB->get_record('kupuhou_choice', ['presid' => $p->id], '*', IGNORE_MULTIPLE);
+            $this->assertTrue(engine::record_playback($kupuhou, $context, $userid, engine::PLAY_PRIMARY, (int) $session->id,
+                (int) $p->id, 0, 0, false, 'p' . $p->id));
+            $this->assertTrue(engine::record_playback($kupuhou, $context, $userid, engine::PLAY_SECONDARY,
+                (int) $session->id, (int) $p->id, (int) $choice->id, 0, false, 'c' . $p->id));
+            if ($index < count($pres) - 1) {
+                $session = engine::go_to($session, $index + 1);
+            }
+        }
+        // The plays are kept for the reports, but no card counts as answered.
+        $this->assertSame(4, $DB->count_records('kupuhou_playback', ['userid' => $userid]));
+        $this->assertSame(0, $DB->count_records_select('kupuhou_progress', 'userid = ? AND firstinteracted > 0', [$userid]));
+        $this->assertFalse(progress::completion_state($kupuhou, $userid));
+
+        $this->play($kupuhou, $context, $userid, false, false);
+        $this->assertTrue(progress::completion_state($kupuhou, $userid));
+    }
+
+    /**
      * After a material change, "keep" leaves completion met; "re-evaluate" asks again.
      *
      * @return void

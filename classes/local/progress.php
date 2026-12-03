@@ -46,7 +46,9 @@ final class progress {
     const RULE_SUMMARY = 3;
 
     /**
-     * Record that the learner answered, matched or deliberately played a card.
+     * Record that the learner answered or matched a card.
+     *
+     * Only a submitted answer counts for the "answer every card" rule: playing a recording does not.
      *
      * @param stdClass $kupuhou activity record
      * @param int $userid user
@@ -80,7 +82,7 @@ final class progress {
             }
         }
         $update = [];
-        if (!$row->firstinteracted) {
+        if ($answered && !$row->firstinteracted) {
             $update['firstinteracted'] = $now;
         }
         if ($matched && !$row->firstmatched) {

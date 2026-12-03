@@ -66,7 +66,9 @@ foreach (content::get_cards((int) $draft->id) as $other) {
     }
 }
 
-$form = new card_form($PAGE->url, ['cards' => $others, 'takenkeys' => $takenkeys]);
+// Automatic distractors: when the site no longer allows them, only a card that already uses them keeps them.
+$allowauto = content::auto_allowed() || ($card && (int) $card->cardmode === content::MODE_AUTO);
+$form = new card_form($PAGE->url, ['cards' => $others, 'takenkeys' => $takenkeys, 'allowauto' => $allowauto]);
 
 if ($form->is_cancelled()) {
     redirect($manageurl);

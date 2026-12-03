@@ -26,6 +26,17 @@ learner answers.
 - Images and recordings are served in the page only when their content is checked to be an image or audio of
   an allowed type; anything else is offered as a download.
 
+## Importing with slides.csv
+
+A `slides.csv` manifest (UTF-8, first row the column names) describes one card per row. The import page offers
+an example, and an export is a ZIP in the same format. Columns: `id`, `word`, `image` (required), `alt`,
+`decorative`, `prompt`, `promptlang`, `promptaudio`, `audio1` ... `audio6`, `transcript1` ... `transcript6`,
+`correct` (the number of the correct audio column), `fade`, `fadewidth`, `primarytranscript`, `translation`,
+`notes`, `mode` (`manual`, `auto` or empty to follow the activity), `correctaudio`, `pool`, `excludedistractor`
+and `sameas`. `sameas` lists the ids of the cards with the same meaning, separated by `;`
+(for example `002; 004`): cards of the same import, or, when appending, cards already in the activity. Without
+the column, an updated card keeps its "Same meaning as" links.
+
 ## Known limits
 
 - When a card's correct option reuses the word's own recording, both are served with the same ETag and length,

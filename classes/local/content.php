@@ -1248,6 +1248,17 @@ final class content {
     }
 
     /**
+     * Whether the site lets teachers choose automatic distractors (the "Allow automatic distractors" setting; on
+     * when it was never saved). Cards and activities that already use them keep them when it is off.
+     *
+     * @return bool
+     */
+    public static function auto_allowed(): bool {
+        $value = get_config('mod_kupuhou', 'allowauto');
+        return $value === false || !empty($value);
+    }
+
+    /**
      * File manager options for an area.
      *
      * @param string $filearea area

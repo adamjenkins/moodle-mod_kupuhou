@@ -865,8 +865,10 @@ final class engine {
     /**
      * Record one playback start reported by the browser.
      *
+     * Plays are kept for the reports only; they do not count towards completion.
+     *
      * @param stdClass $kupuhou activity record
-     * @param context_module $context module context
+     * @param context_module $context module context (not used; kept for the callers)
      * @param int $userid user
      * @param int $playcontext PLAY_*
      * @param int $sessionid session (0 for the summary)
@@ -951,10 +953,7 @@ final class engine {
             // A concurrent duplicate hit the unique index.
             return false;
         }
-        if ($record->playcontext !== self::PLAY_SUMMARY && !$record->autoplay) {
-            progress::record_card_activity($kupuhou, $userid, (int) $record->cardid, false, false);
-            progress::update_completion($kupuhou, $context, $userid);
-        }
+        // A play is kept for the reports only: completion counts submitted answers, not plays.
         return true;
     }
 

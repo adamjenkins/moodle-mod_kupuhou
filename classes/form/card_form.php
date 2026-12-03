@@ -27,7 +27,8 @@ use mod_kupuhou\local\content;
  * Edit one card of the draft: texts, media, options (manual) or distractor settings (automatic).
  *
  * Custom data: 'cards' => stableid => label of the other cards of the draft (for reuse and equivalents),
- * 'numoptions' => default number of option slots for a new card.
+ * 'numoptions' => default number of option slots for a new card, 'allowauto' => whether Automatic may be chosen
+ * (the site allows it, or the card already uses it; default: the site setting).
  *
  * @package    mod_kupuhou
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -109,11 +110,14 @@ class card_form extends \moodleform {
 
         $mform->addElement('header', 'matchheader', get_string('cardmatching', 'mod_kupuhou'));
         $mform->setExpanded('matchheader');
-        $mform->addElement('select', 'cardmode', get_string('cardmode', 'mod_kupuhou'), [
+        $cardmodes = [
             content::MODE_FOLLOW => get_string('cardmode_follow', 'mod_kupuhou'),
             content::MODE_MANUAL => get_string('distractormode_manual', 'mod_kupuhou'),
-            content::MODE_AUTO => get_string('distractormode_auto', 'mod_kupuhou'),
-        ]);
+        ];
+        if ($this->auto_allowed()) {
+            $cardmodes[content::MODE_AUTO] = get_string('distractormode_auto', 'mod_kupuhou');
+        }
+        $mform->addElement('select', 'cardmode', get_string('cardmode', 'mod_kupuhou'), $cardmodes);
         $mform->addHelpButton('cardmode', 'cardmode', 'mod_kupuhou');
 
         $sources = [
@@ -215,11 +219,23 @@ class card_form extends \moodleform {
         if ($width !== '' && (!is_numeric($width) || (int) $width < 0 || (int) $width > 50)) {
             $errors['fadewidth'] = get_string('errorfadewidth', 'mod_kupuhou');
         }
+        if ((int) ($data['cardmode'] ?? 0) === content::MODE_AUTO && !$this->auto_allowed()) {
+            $errors['cardmode'] = get_string('errorautonotallowed', 'mod_kupuhou');
+        }
         $key = trim((string) ($data['cardkey'] ?? ''));
         $taken = $this->_customdata['takenkeys'] ?? [];
         if ($key !== '' && in_array(\core_text::strtolower($key), $taken, true)) {
             $errors['cardkey'] = get_string('errorcardkeytaken', 'mod_kupuhou');
         }
         return $errors;
+    }
+
+    /**
+     * Whether Automatic may be chosen for this card.
+     *
+     * @return bool
+     */
+    private function auto_allowed(): bool {
+        return (bool) ($this->_customdata['allowauto'] ?? content::auto_allowed());
     }
 }
