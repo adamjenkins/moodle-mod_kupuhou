@@ -37,21 +37,27 @@
         "difficultcount": 2,
         "revisionnone": false,
         "courseurl": "https://example.com/course/view.php?id=2",
-        "contentlang": "mi"
+        "contentlang": "mi",
+        "appearancestyle": "",
+        "hasbackground": false,
+        "iconset": {"play": {"url": "", "play": true}, "correct": {"url": "", "correct": true},
+            "replay": {"url": "", "replay": true}, "revision": {"url": "", "revision": true},
+            "home": {"url": "", "home": true} }
     }
 }}
-<div class="kupuhou-summary" id="{{uniqid}}" data-region="kupuhou-summary" data-cmid="{{cmid}}">
+<div class="kupuhou-summary kupuhou-themed{{#hasbackground}} kupuhou-has-background{{/hasbackground}}" id="{{uniqid}}" data-region="kupuhou-summary" data-cmid="{{cmid}}"
+     style="{{appearancestyle}}">
     <div class="kupuhou-panel">
         <h2 class="kupuhou-title">{{{heading}}}</h2>
         <p class="kupuhou-subtitle">{{#str}}summaryintro, mod_kupuhou{{/str}}</p>
-        {{#message}}<div class="alert alert-success mt-2">{{message}}</div>{{/message}}
+        {{#message}}<div class="alert alert-success mt-2 kupuhou-donemessage">{{#iconset.correct}}{{> mod_kupuhou/icon }}{{/iconset.correct}} <span>{{message}}</span></div>{{/message}}
         <ul class="kupuhou-grid list-unstyled">
             {{#tiles}}
             <li>
                 <button type="button" class="kupuhou-grid-tile" data-action="play-summary" data-cardid="{{cardid}}"
                         data-audiourl="{{audiourl}}" aria-label="{{playlabel}}">
                     <img class="kupuhou-grid-image" src="{{imageurl}}" alt="" loading="lazy">
-                    <span class="kupuhou-grid-play">{{> mod_kupuhou/speaker_icon }}{{#word}}<span{{#contentlang}} lang="{{contentlang}}"{{/contentlang}}>{{word}}</span>{{/word}}</span>
+                    <span class="kupuhou-grid-play">{{#iconset.play}}{{> mod_kupuhou/icon }}{{/iconset.play}}{{#word}}<span{{#contentlang}} lang="{{contentlang}}"{{/contentlang}}>{{word}}</span>{{/word}}</span>
                 </button>
             </li>
             {{/tiles}}
@@ -64,7 +70,7 @@
                 <input type="hidden" name="sesskey" value="{{sesskey}}">
                 <input type="hidden" name="action" value="start">
                 <input type="hidden" name="type" value="0">
-                <button type="submit" class="btn kupuhou-btn-primary">{{#str}}practiseallagain, mod_kupuhou{{/str}}</button>
+                <button type="submit" class="btn kupuhou-btn-primary kupuhou-btn-icon-text">{{#iconset.replay}}{{> mod_kupuhou/icon }}{{/iconset.replay}} {{#str}}practiseallagain, mod_kupuhou{{/str}}</button>
             </form>
             {{#revisionenabled}}
             {{#difficultcount}}
@@ -73,12 +79,12 @@
                 <input type="hidden" name="sesskey" value="{{sesskey}}">
                 <input type="hidden" name="action" value="start">
                 <input type="hidden" name="type" value="1">
-                <button type="submit" class="btn kupuhou-btn-outline">{{#str}}practisedifficult, mod_kupuhou, {{difficultcount}}{{/str}}</button>
+                <button type="submit" class="btn kupuhou-btn-outline kupuhou-btn-icon-text">{{#iconset.revision}}{{> mod_kupuhou/icon }}{{/iconset.revision}} {{#str}}practisedifficult, mod_kupuhou, {{difficultcount}}{{/str}}</button>
             </form>
             {{/difficultcount}}
             {{/revisionenabled}}
             {{/learner}}
-            <a class="btn kupuhou-btn-outline" href="{{courseurl}}">{{#str}}returntocourse, mod_kupuhou{{/str}}</a>
+            <a class="btn kupuhou-btn-outline kupuhou-btn-icon-text" href="{{courseurl}}">{{#iconset.home}}{{> mod_kupuhou/icon }}{{/iconset.home}} {{#str}}returntocourse, mod_kupuhou{{/str}}</a>
         </div>
         {{#learner}}{{#revisionenabled}}{{#revisionnone}}<p class="text-center mt-2">{{#str}}nodifficult, mod_kupuhou{{/str}}</p>{{/revisionnone}}{{/revisionenabled}}{{/learner}}
     </div>

@@ -15,7 +15,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Site settings of mod_kupuhou: defaults for new activities, the default mascot and resource limits.
+ * Site settings of mod_kupuhou: defaults for new activities, the default mascot and resource limits, and the
+ * appearance of the learner screens on its own page.
  *
  * Defaults are copied into an activity when it is created, so changing one never changes an existing activity.
  *
@@ -25,6 +26,20 @@
  */
 
 defined('MOODLE_INTERNAL') || die();
+
+use mod_kupuhou\local\appearance;
+
+$ADMIN->add('modsettings', new admin_category(
+    'modkupuhoufolder',
+    new lang_string('pluginname', 'mod_kupuhou'),
+    $module->is_enabled() === false
+));
+$settings = new admin_settingpage(
+    $section,
+    new lang_string('settings_general', 'mod_kupuhou'),
+    'moodle/site:config',
+    $module->is_enabled() === false
+);
 
 if ($ADMIN->fulltree) {
     $yesno = [0 => new lang_string('no'), 1 => new lang_string('yes')];
@@ -41,7 +56,7 @@ if ($ADMIN->fulltree) {
         'shuffleoptions' => 1,
         'autoplay' => 1,
         'requirecorrect' => 1,
-        'autoadvance' => 0,
+        'autoadvance' => 1,
         'showwordcards' => 0,
         'showwordsummary' => 0,
         'allowresume' => 1,
@@ -177,3 +192,46 @@ if ($ADMIN->fulltree) {
         PARAM_INT
     ));
 }
+
+$ADMIN->add('modkupuhoufolder', $settings);
+
+$appearancepage = new admin_settingpage(
+    'modkupuhouappearance',
+    new lang_string('appearance', 'mod_kupuhou'),
+    'moodle/site:config',
+    $module->is_enabled() === false
+);
+if ($ADMIN->fulltree) {
+    $appearancepage->add(new admin_setting_heading(
+        'mod_kupuhou/appearancecoloursheading',
+        new lang_string('appearancecolours', 'mod_kupuhou'),
+        new lang_string('appearance_desc', 'mod_kupuhou')
+    ));
+    foreach (array_keys(appearance::COLOURS) as $key) {
+        $appearancepage->add(new \mod_kupuhou\admin\setting_hexcolour(
+            'mod_kupuhou/appearance_' . $key,
+            new lang_string('colour_' . $key, 'mod_kupuhou'),
+            new lang_string('colour_' . $key . '_help', 'mod_kupuhou'),
+            ''
+        ));
+    }
+    $appearancepage->add(new admin_setting_heading(
+        'mod_kupuhou/appearanceimagesheading',
+        new lang_string('appearanceimages', 'mod_kupuhou'),
+        new lang_string('appearanceimages_desc', 'mod_kupuhou')
+    ));
+    foreach (appearance::IMAGES as $key) {
+        $appearancepage->add(new admin_setting_configstoredfile(
+            'mod_kupuhou/appearance_' . $key,
+            new lang_string('image_' . $key, 'mod_kupuhou'),
+            new lang_string('image_' . $key . '_desc', 'mod_kupuhou'),
+            appearance::filearea($key),
+            0,
+            ['maxfiles' => 1, 'accepted_types' => appearance::ACCEPTED_TYPES]
+        ));
+    }
+}
+$ADMIN->add('modkupuhoufolder', $appearancepage);
+
+// The pages are already added.
+$settings = null;

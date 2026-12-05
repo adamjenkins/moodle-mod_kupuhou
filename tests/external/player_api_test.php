@@ -77,6 +77,9 @@ final class player_api_test extends \core_external\tests\externallib_testcase {
         $this->assertStringNotContainsString('ngeru', $json);
         $this->assertStringNotContainsString('kur', $json);
         $this->assertCount(2, $state['cards']);
+        // Choices are labelled with the Māori vowels in the order shown.
+        $letters = array_column($state['cards'][0]['choices'], 'letter');
+        $this->assertSame(array_slice(['A', 'E', 'I', 'O', 'U', 'Wh'], 0, count($letters)), $letters);
 
         $this->setUser($other);
         $this->expectException(\moodle_exception::class);

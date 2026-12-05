@@ -47,10 +47,14 @@
         "hasstafflinks": false,
         "stafflinks": [],
         "guestnotice": false,
-        "notlearnernotice": false
+        "notlearnernotice": false,
+        "appearancestyle": "",
+        "hasbackground": false,
+        "iconset": {"start": {"url": "", "start": true}, "replay": {"url": "", "replay": true},
+            "revision": {"url": "", "revision": true} }
     }
 }}
-<div class="kupuhou-start">
+<div class="kupuhou-start kupuhou-themed{{#hasbackground}} kupuhou-has-background{{/hasbackground}}" style="{{appearancestyle}}">
     {{^haspublished}}
     <div class="alert alert-info">{{#str}}nocontentyet, mod_kupuhou{{/str}}</div>
     {{/haspublished}}
@@ -83,11 +87,11 @@
             {{/textsupportoption}}
             <div class="kupuhou-actions justify-content-start">
                 {{#canresume}}
-                <a class="btn kupuhou-btn-primary" href="{{resumeurl}}">{{#str}}resume, mod_kupuhou{{/str}}</a>
-                <button type="submit" class="btn kupuhou-btn-outline">{{#str}}startagain, mod_kupuhou{{/str}}</button>
+                <a class="btn kupuhou-btn-primary kupuhou-btn-icon-text" href="{{resumeurl}}">{{#iconset.start}}{{> mod_kupuhou/icon }}{{/iconset.start}} {{#str}}resume, mod_kupuhou{{/str}}</a>
+                <button type="submit" class="btn kupuhou-btn-outline kupuhou-btn-icon-text">{{#iconset.replay}}{{> mod_kupuhou/icon }}{{/iconset.replay}} {{#str}}startagain, mod_kupuhou{{/str}}</button>
                 {{/canresume}}
                 {{^canresume}}
-                <button type="submit" class="btn kupuhou-btn-primary">{{#str}}startpractice, mod_kupuhou{{/str}}</button>
+                <button type="submit" class="btn kupuhou-btn-primary kupuhou-btn-icon-text">{{#iconset.start}}{{> mod_kupuhou/icon }}{{/iconset.start}} {{#str}}startpractice, mod_kupuhou{{/str}}</button>
                 {{/canresume}}
             </div>
             {{#canresume}}<p class="form-text">{{#str}}startagaininfo, mod_kupuhou{{/str}}</p>{{/canresume}}
@@ -96,7 +100,7 @@
         <hr>
         <h3 class="h5">{{#str}}revisionheading, mod_kupuhou{{/str}}</h3>
         {{#revisionactiveurl}}
-        <p><a class="btn kupuhou-btn-outline" href="{{revisionactiveurl}}">{{#str}}resumerevision, mod_kupuhou{{/str}}</a></p>
+        <p><a class="btn kupuhou-btn-outline kupuhou-btn-icon-text" href="{{revisionactiveurl}}">{{#iconset.revision}}{{> mod_kupuhou/icon }}{{/iconset.revision}} {{#str}}resumerevision, mod_kupuhou{{/str}}</a></p>
         {{/revisionactiveurl}}
         {{#revisionavailable}}
         <form method="post" action="{{practiceurl}}">
@@ -104,7 +108,7 @@
             <input type="hidden" name="sesskey" value="{{sesskey}}">
             <input type="hidden" name="action" value="start">
             <input type="hidden" name="type" value="1">
-            <button type="submit" class="btn kupuhou-btn-outline">{{#str}}practisedifficult, mod_kupuhou, {{difficultcount}}{{/str}}</button>
+            <button type="submit" class="btn kupuhou-btn-outline kupuhou-btn-icon-text">{{#iconset.revision}}{{> mod_kupuhou/icon }}{{/iconset.revision}} {{#str}}practisedifficult, mod_kupuhou, {{difficultcount}}{{/str}}</button>
         </form>
         {{/revisionavailable}}
         {{#revisionnone}}<p>{{#str}}nodifficult, mod_kupuhou{{/str}}</p>{{/revisionnone}}

@@ -17,7 +17,8 @@
 {{!
     @template mod_kupuhou/player
 
-    The learner player frame: header with counter, progress bar, card area (filled by JS), feedback and navigation.
+    The learner player frame: header with counter and exit, progress bar, card area (filled by JS), feedback and
+    arrow navigation. The controls are icons; each carries its name for screen readers and as a tooltip.
 
     Context variables required for this template:
     * uniqid - id of the root element
@@ -29,6 +30,11 @@
     * revision - targeted revision session
     * mascoturl - optional mascot image URL
     * exiturl - URL of the activity page
+    * contentlang - language of the words
+    * appearancestyle - inline CSS custom properties of the course or site appearance
+    * hasbackground - the appearance has a background colour or image
+    * iconset - the icons (mod_kupuhou/icon contexts), also passed to the JS as iconsjson
+    * iconsjson - JSON of iconset
 
     Example context (json):
     {
@@ -41,12 +47,25 @@
         "revision": false,
         "mascoturl": "",
         "exiturl": "https://example.com/mod/kupuhou/view.php?id=5",
-        "contentlang": "mi"
+        "contentlang": "mi",
+        "appearancestyle": "",
+        "hasbackground": false,
+        "iconsjson": "{}",
+        "iconset": {
+            "previous": {"url": "", "previous": true},
+            "next": {"url": "", "next": true},
+            "finish": {"url": "", "finish": true},
+            "exit": {"url": "", "exit": true},
+            "correct": {"url": "", "correct": true},
+            "incorrect": {"url": "", "incorrect": true},
+            "preview": {"url": "", "preview": true},
+            "revision": {"url": "", "revision": true}
+        }
     }
 }}
-<div class="kupuhou-player" id="{{uniqid}}" data-region="kupuhou-player" data-cmid="{{cmid}}"
-     data-sessionid="{{sessionid}}" data-strings="{{strings}}"
-     data-contentlang="{{contentlang}}">
+<div class="kupuhou-player kupuhou-themed{{#hasbackground}} kupuhou-has-background{{/hasbackground}}" id="{{uniqid}}"
+     data-region="kupuhou-player" data-cmid="{{cmid}}" data-sessionid="{{sessionid}}" data-strings="{{strings}}"
+     data-icons="{{iconsjson}}" data-contentlang="{{contentlang}}" style="{{appearancestyle}}">
     <div class="kupuhou-panel">
         <div class="kupuhou-header">
             <div class="kupuhou-logo" aria-hidden="true">
@@ -58,21 +77,34 @@
             </div>
             <div class="kupuhou-titles">
                 <h2 class="kupuhou-title">{{{name}}}</h2>
-                <p class="kupuhou-subtitle">
-                    {{#revision}}{{#str}}revisionsubtitle, mod_kupuhou{{/str}}{{/revision}}
-                    {{^revision}}{{#str}}playersubtitle, mod_kupuhou{{/str}}{{/revision}}
+                {{#revision}}
+                <p class="kupuhou-subtitle kupuhou-badge" title="{{#str}}revisionsubtitle, mod_kupuhou{{/str}}">
+                    {{#iconset.revision}}{{> mod_kupuhou/icon }}{{/iconset.revision}}
+                    <span>{{#str}}revisionsubtitle, mod_kupuhou{{/str}}</span>
                 </p>
+                {{/revision}}
             </div>
-            <div class="kupuhou-counter" data-region="counter"></div>
+            {{#preview}}
+            <div class="kupuhou-badge kupuhou-preview-badge" title="{{#str}}previewbanner, mod_kupuhou{{/str}}">
+                {{#iconset.preview}}{{> mod_kupuhou/icon }}{{/iconset.preview}}
+                <span aria-hidden="true">{{#str}}previewbadge, mod_kupuhou{{/str}}</span>
+                <span class="visually-hidden">{{#str}}previewbanner, mod_kupuhou{{/str}}</span>
+            </div>
+            {{/preview}}
+            <div class="kupuhou-counter" data-region="counter">
+                <span aria-hidden="true" data-region="counter-visual"></span>
+                <span class="visually-hidden" data-region="counter-text"></span>
+            </div>
+            <a class="btn kupuhou-btn-outline kupuhou-iconbtn kupuhou-exitbtn" href="{{exiturl}}"
+               aria-label="{{#str}}exitpractice, mod_kupuhou{{/str}}" title="{{#str}}exitpractice, mod_kupuhou{{/str}}">
+                {{#iconset.exit}}{{> mod_kupuhou/icon }}{{/iconset.exit}}
+            </a>
         </div>
         <div class="progress kupuhou-progress" role="progressbar" aria-label="{{#str}}progresslabel, mod_kupuhou{{/str}}"
              aria-valuemin="0" aria-valuenow="0" aria-valuemax="1">
             <div class="progress-bar kupuhou-progress-bar" data-region="progress"></div>
         </div>
-        <p class="kupuhou-progress-text" data-region="progress-text"></p>
-        {{#preview}}
-        <div class="alert alert-info kupuhou-preview-banner">{{#str}}previewbanner, mod_kupuhou{{/str}}</div>
-        {{/preview}}
+        <p class="visually-hidden" data-region="progress-text"></p>
         <div class="kupuhou-body{{#mascoturl}} kupuhou-has-mascot{{/mascoturl}}">
             {{#mascoturl}}
             <div class="kupuhou-mascot">
@@ -87,17 +119,22 @@
             </div>
         </div>
         <div class="kupuhou-feedback" data-region="feedback" role="status" aria-live="polite"></div>
+        <template data-region="icon-correct">{{#iconset.correct}}{{> mod_kupuhou/icon }}{{/iconset.correct}}</template>
+        <template data-region="icon-incorrect">{{#iconset.incorrect}}{{> mod_kupuhou/icon }}{{/iconset.incorrect}}</template>
         <div class="kupuhou-nav">
-            <button type="button" class="btn kupuhou-btn-outline" data-action="prev">
-                <span aria-hidden="true">&lsaquo;</span> {{#str}}previous, mod_kupuhou{{/str}}
+            <button type="button" class="btn kupuhou-btn-outline kupuhou-iconbtn kupuhou-navbtn" data-action="prev"
+                    aria-label="{{#str}}previous, mod_kupuhou{{/str}}" title="{{#str}}previous, mod_kupuhou{{/str}}">
+                {{#iconset.previous}}{{> mod_kupuhou/icon }}{{/iconset.previous}}
             </button>
             <div class="kupuhou-dots" data-region="dots"></div>
-            <button type="button" class="btn kupuhou-btn-outline" data-action="next" aria-describedby="{{uniqid}}-nexthint">
-                <span data-region="nextlabel">{{#str}}next, mod_kupuhou{{/str}}</span> <span aria-hidden="true">&rsaquo;</span>
+            <button type="button" class="btn kupuhou-btn-outline kupuhou-iconbtn kupuhou-navbtn" data-action="next"
+                    aria-label="{{#str}}next, mod_kupuhou{{/str}}" title="{{#str}}next, mod_kupuhou{{/str}}"
+                    aria-describedby="{{uniqid}}-nexthint">
+                <span data-region="icon-next">{{#iconset.next}}{{> mod_kupuhou/icon }}{{/iconset.next}}</span>
+                <span data-region="icon-finish" hidden>{{#iconset.finish}}{{> mod_kupuhou/icon }}{{/iconset.finish}}</span>
             </button>
         </div>
-        <p class="kupuhou-nexthint" id="{{uniqid}}-nexthint" data-region="nexthint"></p>
-        <p class="kupuhou-exit"><a href="{{exiturl}}">{{#str}}exitpractice, mod_kupuhou{{/str}}</a></p>
+        <p class="visually-hidden" id="{{uniqid}}-nexthint" data-region="nexthint"></p>
     </div>
 </div>
 {{#js}}

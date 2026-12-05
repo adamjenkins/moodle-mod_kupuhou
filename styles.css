@@ -1,15 +1,45 @@
-/* Kupu Hou learner screens. Colours: dark green #1f7a5a on white is 5.3:1 (WCAG AA for text). */
+/* Kupu Hou learner screens. Colours: dark green #1f7a5a on white is 5.3:1 (WCAG AA for text).
+   A course or the site can set the colours in its appearance: they arrive as custom properties on the element with
+   class kupuhou-themed and override these. Secondary, selected and correct colours follow the primary colour unless
+   they are set. */
 .path-mod-kupuhou {
     --kupuhou-primary: #1f7a5a;
-    --kupuhou-primary-hover: #17614a;
-    --kupuhou-primary-pale: #e8f5ee;
-    --kupuhou-primary-soft: #d3ede0;
     --kupuhou-progress: #19a476;
     --kupuhou-ink: #12374a;
     --kupuhou-muted: #5b6b73;
     --kupuhou-line: #dfe5e8;
     --kupuhou-surface: #fff;
+    --kupuhou-button-text: #fff;
     --kupuhou-radius: 1.25rem;
+}
+
+.kupuhou-themed {
+    --kupuhou-primary-hover: color-mix(in srgb, var(--kupuhou-primary) 80%, #000);
+    --kupuhou-primary-pale: color-mix(in srgb, var(--kupuhou-primary) 10%, var(--kupuhou-surface));
+    --kupuhou-primary-soft: color-mix(in srgb, var(--kupuhou-primary) 20%, var(--kupuhou-surface));
+    --kupuhou-secondary-colour: var(--kupuhou-secondary, var(--kupuhou-primary));
+    --kupuhou-selected-colour: var(--kupuhou-selected, var(--kupuhou-primary));
+    --kupuhou-correct-colour: var(--kupuhou-correct, var(--kupuhou-primary));
+    --kupuhou-incorrect-colour: var(--kupuhou-incorrect, #8a4b00);
+}
+
+.kupuhou-themed.kupuhou-has-background {
+    background-color: var(--kupuhou-page-bg, transparent);
+    background-image: var(--kupuhou-page-image, none);
+    background-position: center;
+    background-size: cover;
+    border-radius: var(--kupuhou-radius);
+    padding: 1.5rem;
+}
+
+.kupuhou-icon {
+    flex: 0 0 auto;
+    height: 1.5rem;
+    width: 1.5rem;
+}
+
+.kupuhou-icon-img {
+    object-fit: contain;
 }
 
 .kupuhou-player,
@@ -53,7 +83,7 @@
     align-items: center;
     background: var(--kupuhou-primary);
     border-radius: 0.9rem;
-    color: #fff;
+    color: var(--kupuhou-button-text);
     display: flex;
     flex: 0 0 auto;
     height: 3.25rem;
@@ -193,16 +223,16 @@
 .btn.kupuhou-btn-primary {
     --bs-btn-bg: var(--kupuhou-primary);
     --bs-btn-border-color: var(--kupuhou-primary);
-    --bs-btn-color: #fff;
+    --bs-btn-color: var(--kupuhou-button-text);
     --bs-btn-hover-bg: var(--kupuhou-primary-hover);
     --bs-btn-hover-border-color: var(--kupuhou-primary-hover);
-    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-color: var(--kupuhou-button-text);
     --bs-btn-active-bg: var(--kupuhou-primary-hover);
     --bs-btn-active-border-color: var(--kupuhou-primary-hover);
-    --bs-btn-active-color: #fff;
-    --bs-btn-disabled-bg: #6f9d8b;
-    --bs-btn-disabled-border-color: #6f9d8b;
-    --bs-btn-disabled-color: #fff;
+    --bs-btn-active-color: var(--kupuhou-button-text);
+    --bs-btn-disabled-bg: color-mix(in srgb, var(--kupuhou-primary) 60%, #fff);
+    --bs-btn-disabled-border-color: color-mix(in srgb, var(--kupuhou-primary) 60%, #fff);
+    --bs-btn-disabled-color: var(--kupuhou-button-text);
     align-items: center;
     border-radius: 2rem;
     display: inline-flex;
@@ -212,14 +242,14 @@
 }
 
 .btn.kupuhou-btn-outline {
-    --bs-btn-bg: #fff;
+    --bs-btn-bg: var(--kupuhou-surface);
     --bs-btn-border-color: var(--kupuhou-line);
-    --bs-btn-color: var(--kupuhou-primary);
+    --bs-btn-color: var(--kupuhou-secondary-colour);
     --bs-btn-hover-bg: var(--kupuhou-primary-pale);
-    --bs-btn-hover-border-color: var(--kupuhou-primary);
-    --bs-btn-hover-color: var(--kupuhou-primary-hover);
+    --bs-btn-hover-border-color: var(--kupuhou-secondary-colour);
+    --bs-btn-hover-color: var(--kupuhou-secondary-colour);
     --bs-btn-disabled-color: #7c8a91;
-    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-bg: var(--kupuhou-surface);
     --bs-btn-disabled-border-color: var(--kupuhou-line);
     align-items: center;
     border-radius: 2rem;
@@ -231,13 +261,39 @@
     padding-right: 1.25rem;
 }
 
-.kupuhou-playword {
+.btn.kupuhou-iconbtn {
+    flex: 0 0 auto;
+    height: 2.75rem;
+    padding: 0;
+    width: 2.75rem;
+}
+
+.btn.kupuhou-playword {
+    height: 3.75rem;
+    width: 3.75rem;
+}
+
+.kupuhou-playword .kupuhou-icon {
+    height: 2rem;
+    width: 2rem;
+}
+
+.kupuhou-btn-icon-text {
+    gap: 0.5rem;
+}
+
+.kupuhou-badge {
     align-items: center;
     display: inline-flex;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
+    gap: 0.35rem;
+}
+
+.kupuhou-preview-badge {
+    background: var(--kupuhou-primary-pale);
+    border-radius: 2rem;
+    color: var(--kupuhou-ink);
+    font-weight: 700;
+    padding: 0.3rem 0.8rem;
 }
 
 .kupuhou-playing {
@@ -286,7 +342,7 @@
 
 .kupuhou-choice {
     align-items: center;
-    background: #fff;
+    background: var(--kupuhou-surface);
     border: 2px solid var(--kupuhou-line);
     border-radius: 1rem;
     display: flex;
@@ -296,8 +352,8 @@
 }
 
 .kupuhou-choice.kupuhou-choice-selected {
-    background: var(--kupuhou-primary-pale);
-    border-color: var(--kupuhou-primary);
+    background: color-mix(in srgb, var(--kupuhou-selected-colour) 12%, var(--kupuhou-surface));
+    border-color: var(--kupuhou-selected-colour);
 }
 
 .kupuhou-speaker {
@@ -318,7 +374,7 @@
 }
 
 .kupuhou-choice-selected .kupuhou-speaker {
-    background: #fff;
+    background: var(--kupuhou-surface);
 }
 
 .kupuhou-select {
@@ -333,7 +389,7 @@
 }
 
 .kupuhou-radio {
-    accent-color: var(--kupuhou-primary);
+    accent-color: var(--kupuhou-selected-colour);
     flex: 0 0 auto;
     height: 1.2rem;
     width: 1.2rem;
@@ -361,36 +417,40 @@
 .kupuhou-submit {
     align-items: center;
     display: inline-flex;
-    font-size: 1.2rem;
-    gap: 0.5rem;
     justify-content: center;
-    max-width: 28rem;
-    min-height: 3.25rem;
+    max-width: 16rem;
+    min-height: 3.5rem;
     width: 100%;
 }
 
+.kupuhou-submit .kupuhou-icon {
+    height: 2.25rem;
+    width: 2.25rem;
+}
+
 .kupuhou-feedback {
+    align-items: center;
+    display: flex;
     font-size: 1.15rem;
     font-weight: 700;
+    gap: 0.5rem;
+    justify-content: center;
     margin-top: 0.75rem;
-    min-height: 1.75rem;
+    min-height: 2.25rem;
     text-align: center;
 }
 
-.kupuhou-feedback-correct {
-    color: var(--kupuhou-primary);
+.kupuhou-feedback .kupuhou-icon {
+    height: 2rem;
+    width: 2rem;
 }
 
-.kupuhou-feedback-correct::before {
-    content: "\2713\00a0";
+.kupuhou-feedback-correct {
+    color: var(--kupuhou-correct-colour);
 }
 
 .kupuhou-feedback-incorrect {
-    color: #8a4b00;
-}
-
-.kupuhou-feedback-incorrect::before {
-    content: "\21bb\00a0";
+    color: var(--kupuhou-incorrect-colour);
 }
 
 .kupuhou-feedback-notsaved,
@@ -427,7 +487,7 @@
 }
 
 .kupuhou-dot.kupuhou-dot-matched {
-    background: var(--kupuhou-primary-soft);
+    background: color-mix(in srgb, var(--kupuhou-progress) 45%, var(--kupuhou-surface));
 }
 
 .kupuhou-dot.kupuhou-dot-current {
@@ -438,17 +498,40 @@
     opacity: 0.6;
 }
 
-.kupuhou-nexthint {
-    color: var(--kupuhou-muted);
-    font-size: 0.9rem;
-    margin: 0.25rem 0 0;
-    min-height: 1.2rem;
-    text-align: right;
+.btn.kupuhou-navbtn {
+    height: 3rem;
+    width: 3.5rem;
 }
 
-.kupuhou-exit {
-    margin: 0.5rem 0 0;
-    text-align: center;
+.kupuhou-donemessage {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* The course appearance page's still preview. */
+.kupuhou-appearance-preview .kupuhou-player {
+    pointer-events: none;
+}
+
+.kupuhou-appearance-preview .kupuhou-feedback {
+    margin-top: 0.25rem;
+}
+
+.kupuhou-preview-picture {
+    background: linear-gradient(135deg, var(--kupuhou-primary-pale), var(--kupuhou-primary-soft));
+    border-radius: 1rem;
+    height: 8rem;
+    width: 12rem;
+}
+
+.kupuhou-swatch {
+    border: 1px solid #8a959b;
+    border-radius: 0.25rem;
+    display: inline-block;
+    height: 1rem;
+    vertical-align: middle;
+    width: 1.5rem;
 }
 
 .kupuhou-loading {
@@ -466,7 +549,7 @@
 
 .kupuhou-grid-tile {
     align-items: center;
-    background: #fff;
+    background: var(--kupuhou-surface);
     border: 2px solid var(--kupuhou-line);
     border-radius: 1rem;
     color: var(--kupuhou-ink);
@@ -478,7 +561,7 @@
 }
 
 .kupuhou-grid-tile:hover {
-    border-color: var(--kupuhou-primary);
+    border-color: var(--kupuhou-selected-colour);
 }
 
 .kupuhou-grid-tile:focus-visible {
@@ -495,7 +578,7 @@
 
 .kupuhou-grid-play {
     align-items: center;
-    color: var(--kupuhou-primary);
+    color: var(--kupuhou-secondary-colour);
     display: inline-flex;
     font-weight: 700;
     gap: 0.35rem;
@@ -572,26 +655,29 @@
         grid-template-columns: 1fr;
     }
 
-    .kupuhou-nav .btn {
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
-    }
-
     .kupuhou-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 575.98px) {
+    .kupuhou-header {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .kupuhou-logo {
+        display: none;
+    }
+
     /* Previous and Next share the first row; the dots get their own centred row below. */
     .kupuhou-nav {
         flex-wrap: wrap;
         row-gap: 0.75rem;
     }
 
-    .kupuhou-nav .btn {
-        padding-left: 0.6rem;
-        padding-right: 0.6rem;
+    .kupuhou-themed.kupuhou-has-background {
+        padding: 0.5rem;
     }
 
     .kupuhou-nav .kupuhou-dots {

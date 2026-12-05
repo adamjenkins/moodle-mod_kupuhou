@@ -1248,6 +1248,24 @@ final class content {
     }
 
     /**
+     * The labels of the choices in the order they are shown: the language string "choicelabels" (A, E, I, O, U, Wh,
+     * the Māori vowels and then Wh), split at commas. When it names fewer labels than there are choices, numbers
+     * label the rest.
+     *
+     * @return string[] index 0 = the first choice
+     */
+    public static function choice_labels(): array {
+        $labels = array_values(array_filter(
+            array_map('trim', explode(',', get_string('choicelabels', 'mod_kupuhou'))),
+            fn($label) => $label !== ''
+        ));
+        for ($i = count($labels); $i < self::MAX_OPTIONS; $i++) {
+            $labels[] = (string) ($i + 1);
+        }
+        return $labels;
+    }
+
+    /**
      * Whether the site lets teachers choose automatic distractors (the "Allow automatic distractors" setting; on
      * when it was never saved). Cards and activities that already use them keep them when it is off.
      *

@@ -20,6 +20,10 @@
  * only selects. Only one recording plays at a time (one shared audio element). Every rule (correctness, whether
  * Next is allowed, finishing) is decided by the server; this module only shows its answers.
  *
+ * With "Move on after a correct answer", a correct answer opens the next card by itself once the recording that is
+ * playing has finished, and the last correct answer of a session where every card is matched opens the summary.
+ * The next card's picture and recording are loaded ahead.
+ *
  * @module     mod_kupuhou/player
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -29,14 +33,20 @@ import Ajax from 'core/ajax';
 import Templates from 'core/templates';
 import Pending from 'core/pending';
 import Notification from 'core/notification';
-import {stopAll, play, newKey, recordPlayback} from 'mod_kupuhou/audio';
+import {stopAll, play, newKey, recordPlayback, whenIdle} from 'mod_kupuhou/audio';
+
+/** @type {number} Pause after a correct answer before the next card opens, in milliseconds. */
+const ADVANCE_DELAY = 1200;
+/** @type {number} The longest wait for a playing recording before moving on anyway, in milliseconds. */
+const ADVANCE_MAX_WAIT = 30000;
 
 /** @type {Object} Selectors used by the player. */
 const SELECTORS = {
     root: '[data-region="kupuhou-player"]',
     card: '[data-region="card"]',
     feedback: '[data-region="feedback"]',
-    counter: '[data-region="counter"]',
+    counterVisual: '[data-region="counter-visual"]',
+    counterText: '[data-region="counter-text"]',
     progress: '[data-region="progress"]',
     progressText: '[data-region="progress-text"]',
     dots: '[data-region="dots"]',
@@ -73,6 +83,9 @@ class Player {
         this.cmid = parseInt(root.dataset.cmid, 10);
         this.sessionid = parseInt(root.dataset.sessionid, 10);
         this.strings = JSON.parse(root.dataset.strings || '{}');
+        this.icons = JSON.parse(root.dataset.icons || '{}');
+        this.preloaded = {};
+        this.preloads = [];
         this.state = null;
         this.selected = {};
         this.pendingKey = null;
@@ -166,6 +179,7 @@ class Player {
             fadestyle: card.fade ? '--kupuhou-fade: ' + card.fadewidth + '%;' : '',
             textsupport: this.state.textsupport,
             contentlang: this.root.dataset.contentlang || '',
+            iconset: this.icons,
         });
         return Templates.renderForPromise('mod_kupuhou/player_card', context).then(({html, js}) => {
             Templates.replaceNodeContents(this.root.querySelector(SELECTORS.card), html, js);
@@ -178,8 +192,34 @@ class Player {
             }
             this.setFeedback(feedback, false);
             this.updateCardControls();
+            this.preload(this.state.position + 1);
             return null;
         });
+    }
+
+    /**
+     * Load a card's picture and recording ahead, so it opens without a wait. Only the card media is loaded: the
+     * choices' recordings are served uncached by design.
+     *
+     * @param {number} position the card to load
+     */
+    preload(position) {
+        const card = this.state.cards[position];
+        if (!card || this.preloaded[card.presid]) {
+            return;
+        }
+        this.preloaded[card.presid] = true;
+        if (card.imageurl) {
+            const image = new Image();
+            image.src = card.imageurl;
+            this.preloads.push(image);
+        }
+        if (card.primaryurl) {
+            const audio = new Audio();
+            audio.preload = 'auto';
+            audio.src = card.primaryurl;
+            this.preloads.push(audio);
+        }
     }
 
     /**
@@ -187,8 +227,8 @@ class Player {
      */
     renderChrome() {
         const s = this.state;
-        const counter = this.root.querySelector(SELECTORS.counter);
-        counter.textContent = this.strings.counter
+        this.root.querySelector(SELECTORS.counterVisual).textContent = (s.position + 1) + ' / ' + s.count;
+        this.root.querySelector(SELECTORS.counterText).textContent = this.strings.counter
             .replace('{$a->number}', s.position + 1).replace('{$a->count}', s.count);
         const percent = s.count ? Math.round(100 * s.matchedcount / s.count) : 0;
         const bar = this.root.querySelector(SELECTORS.progress);
@@ -264,7 +304,11 @@ class Player {
         prev.disabled = this.busy || s.position === 0;
         const next = this.root.querySelector(SELECTORS.next);
         const last = s.position === s.count - 1;
-        next.querySelector('[data-region="nextlabel"]').textContent = last ? this.strings.finish : this.strings.next;
+        const nextlabel = last ? this.strings.finish : this.strings.next;
+        next.setAttribute('aria-label', nextlabel);
+        next.setAttribute('title', nextlabel);
+        next.querySelector('[data-region="icon-next"]').hidden = last;
+        next.querySelector('[data-region="icon-finish"]').hidden = !last;
         next.disabled = this.busy || (s.requirecorrect && !card.matched);
         const hint = this.root.querySelector('[data-region="nexthint"]');
         hint.textContent = (s.requirecorrect && !card.matched) ? this.strings.mustmatch : '';
@@ -279,12 +323,19 @@ class Player {
     setFeedback(kind, announce) {
         const region = this.root.querySelector(SELECTORS.feedback);
         region.className = 'kupuhou-feedback';
-        const text = kind ? this.strings[kind] : '';
-        if (kind) {
-            region.classList.add('kupuhou-feedback-' + kind);
-        }
         region.setAttribute('aria-live', announce ? 'polite' : 'off');
-        region.textContent = text;
+        region.replaceChildren();
+        if (!kind) {
+            return;
+        }
+        region.classList.add('kupuhou-feedback-' + kind);
+        const icon = this.root.querySelector('template[data-region="icon-' + kind + '"]');
+        if (icon) {
+            region.appendChild(icon.content.cloneNode(true));
+        }
+        const text = document.createElement('span');
+        text.textContent = this.strings[kind];
+        region.appendChild(text);
     }
 
     /**
@@ -411,13 +462,8 @@ class Player {
             .then(() => {
                 const result = lastresult;
                 this.setFeedback(result.correct ? 'correct' : 'incorrect', true);
-                if (result.correct && this.state.autoadvance && this.state.position < this.state.count - 1) {
-                    const position = this.state.position;
-                    setTimeout(() => {
-                        if (this.state.position === position) {
-                            this.goTo(position + 1);
-                        }
-                    }, 1500);
+                if (result.correct && this.state.autoadvance) {
+                    this.advanceAfterCorrect();
                 }
                 pending.resolve();
                 return null;
@@ -429,6 +475,34 @@ class Player {
                 this.setFeedback('notsaved', true);
                 pending.resolve();
             });
+    }
+
+    /**
+     * After a correct answer: wait a moment and for the recording that plays to end, then open the next card, or
+     * the summary when this was the last card and every card is matched. Nothing happens if the learner moved on
+     * meanwhile.
+     */
+    advanceAfterCorrect() {
+        const position = this.state.position;
+        const sessionid = this.sessionid;
+        const pending = new Pending('mod_kupuhou/player:advance');
+        new Promise((resolve) => setTimeout(resolve, ADVANCE_DELAY))
+            .then(() => Promise.race([whenIdle(), new Promise((resolve) => setTimeout(resolve, ADVANCE_MAX_WAIT))]))
+            .then(() => {
+                const s = this.state;
+                if (this.busy || s.position !== position || this.sessionid !== sessionid) {
+                    return null;
+                }
+                if (position < s.count - 1) {
+                    this.goTo(position + 1);
+                } else if (s.matchedcount === s.count) {
+                    this.next();
+                }
+                return null;
+            })
+            .catch(() => null)
+            .then(() => pending.resolve())
+            .catch(() => null);
     }
 
     /**

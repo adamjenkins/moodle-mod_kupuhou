@@ -30,7 +30,7 @@ Feature: Learners practise Kupu Hou cards
   Scenario: A student answers wrongly, then rightly, finishes and sees the summary
     Given I am on the "KUPU1" "Activity" page logged in as "student1"
     When I press "Start practice"
-    Then I should see "1 of 2"
+    Then I should see "1 / 2"
     And the "Next" "button" should be disabled
     And I click on "wrong one" "text" in the "[data-region='card']" "css_element"
     And I press "Submit"
@@ -39,7 +39,7 @@ Feature: Learners practise Kupu Hou cards
     And I press "Submit"
     And I should see "Correct!"
     And I press "Next"
-    And I should see "2 of 2"
+    And I should see "2 / 2"
     And I click on "right two" "text" in the "[data-region='card']" "css_element"
     And I press "Submit"
     And I should see "Correct!"
@@ -51,5 +51,31 @@ Feature: Learners practise Kupu Hou cards
   Scenario: A teacher previews without recording anything
     Given I am on the "KUPU1" "Activity" page logged in as "teacher1"
     When I press "Preview as a learner"
-    Then I should see "Preview: nothing you do here is recorded."
-    And I should see "1 of 2"
+    Then I should see "Preview" in the ".kupuhou-preview-badge" "css_element"
+    And I should see "1 / 2"
+
+  Scenario: With "Move on after a correct answer", a correct answer opens the next card and the last one the summary
+    Given the following "activities" exist:
+      | activity | name          | course | idnumber | showwordcards | autoadvance |
+      | kupuhou  | Kupu onwards  | KUPUC1 | KUPU2    | 1             | 1           |
+    And the following "mod_kupuhou > cards" exist:
+      | activity | word  | alttext | options | correctoption | transcripts         |
+      | KUPU2    | ngeru | A cat   | 2       | 1             | right one,wrong one |
+      | KUPU2    | manu  | A bird  | 2       | 2             | wrong two,right two |
+    And the following "mod_kupuhou > publications" exist:
+      | activity |
+      | KUPU2    |
+    And I am on the "KUPU2" "Activity" page logged in as "student1"
+    When I press "Start practice"
+    And I should see "1 / 2"
+    And I click on "wrong one" "text" in the "[data-region='card']" "css_element"
+    And I press "Submit"
+    And I should see "Not this one"
+    And I should see "1 / 2"
+    And I click on "right one" "text" in the "[data-region='card']" "css_element"
+    And I press "Submit"
+    Then I should see "2 / 2"
+    And I click on "right two" "text" in the "[data-region='card']" "css_element"
+    And I press "Submit"
+    And I should see "Session finished: 2 of 2 words matched, 1 right first time."
+    And I should see "Kupu onwards: all the words"

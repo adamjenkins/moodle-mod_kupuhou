@@ -580,7 +580,7 @@ final class engine {
         $cardids = array_map(fn($p) => (int) $p->cardid, $presentations);
         $cards = $cardids ? $DB->get_records_list('kupuhou_card', 'id', $cardids) : [];
         $lastresponses = self::last_responses((int) $session->id);
-        $letters = range('A', 'Z');
+        $letters = content::choice_labels();
         $cardsout = [];
         foreach ($presentations as $pres) {
             $card = $cards[$pres->cardid] ?? null;

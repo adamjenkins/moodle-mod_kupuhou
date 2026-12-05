@@ -1114,7 +1114,7 @@ class report_data {
             }
         }
         $versions = $this->filter->get_versions();
-        $letters = range('A', 'Z');
+        $letters = content::choice_labels();
         $bysession = [];
         foreach ($pres as $row) {
             $card = $cards[(int) $row->cardid] ?? null;
@@ -1202,7 +1202,7 @@ class report_data {
         $pres = $this->get_pres();
         $cards = $DB->get_records('kupuhou_card', ['kupuhouid' => $this->kupuhou->id], '', 'id, stableid, cardkey, word');
         $versions = $this->filter->get_versions();
-        $letters = range('A', 'Z');
+        $letters = content::choice_labels();
         $rows = [];
         foreach ($responses as $response) {
             $session = $this->session((int) $response->sessionid);

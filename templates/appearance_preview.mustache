@@ -1,0 +1,99 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+{{!
+    @template mod_kupuhou/appearance_preview
+
+    The course appearance page's preview: a still copy of the player with the appearance in force, the contrast
+    warnings, and where each value comes from. Nothing in it can be used.
+
+    Context variables required for this template:
+    * appearancestyle, hasbackground, iconset - from appearance::template_context()
+    * choices - sample choices: letter, selected
+    * haswarnings, warnings - contrast warnings (text)
+    * sources - name, value, swatch, source of each colour and image
+
+    Example context (json):
+    {
+        "appearancestyle": "--kupuhou-primary: #224488;",
+        "hasbackground": false,
+        "iconset": {
+            "play": {"url": "", "play": true}, "submit": {"url": "", "submit": true},
+            "previous": {"url": "", "previous": true}, "next": {"url": "", "next": true},
+            "exit": {"url": "", "exit": true}, "correct": {"url": "", "correct": true},
+            "incorrect": {"url": "", "incorrect": true}
+        },
+        "choices": [{"letter": "A", "selected": false}, {"letter": "E", "selected": true}],
+        "haswarnings": true,
+        "warnings": ["The button text has a contrast of 2.1:1 on the button colour; 4.5:1 is needed."],
+        "sources": [{"name": "Button colour", "value": "#224488", "swatch": true, "source": "This course"}]
+    }
+}}
+<section class="kupuhou-appearance-preview mb-4" aria-labelledby="kupuhou-preview-heading">
+    <h3 id="kupuhou-preview-heading" class="h5">{{#str}}appearancepreview, mod_kupuhou{{/str}}</h3>
+    {{#haswarnings}}
+    <div class="alert alert-warning">
+        <ul class="mb-0">{{#warnings}}<li>{{.}}</li>{{/warnings}}</ul>
+    </div>
+    {{/haswarnings}}
+    <div class="kupuhou-player kupuhou-themed{{#hasbackground}} kupuhou-has-background{{/hasbackground}}" style="{{appearancestyle}}"
+         inert aria-hidden="true">
+        <div class="kupuhou-panel">
+            <div class="kupuhou-header">
+                <div class="kupuhou-titles"><p class="kupuhou-title">Kupu Hou</p></div>
+                <div class="kupuhou-counter">2 / 5</div>
+                <span class="btn kupuhou-btn-outline kupuhou-iconbtn kupuhou-exitbtn">{{#iconset.exit}}{{> mod_kupuhou/icon }}{{/iconset.exit}}</span>
+            </div>
+            <div class="progress kupuhou-progress"><div class="progress-bar kupuhou-progress-bar" style="width: 40%"></div></div>
+            <div class="kupuhou-stage mx-auto mt-3">
+                <div class="kupuhou-figure">
+                    <div class="kupuhou-preview-picture"></div>
+                    <span class="btn kupuhou-btn-primary kupuhou-iconbtn kupuhou-playword">{{#iconset.play}}{{> mod_kupuhou/icon }}{{/iconset.play}}</span>
+                </div>
+                <div class="kupuhou-choices mt-3">
+                    {{#choices}}
+                    <div class="kupuhou-choice{{#selected}} kupuhou-choice-selected{{/selected}}">
+                        <span class="kupuhou-speaker">{{#iconset.play}}{{> mod_kupuhou/icon }}{{/iconset.play}}</span>
+                        <span class="kupuhou-select"><span class="kupuhou-choice-label">{{letter}}</span></span>
+                    </div>
+                    {{/choices}}
+                </div>
+                <div class="kupuhou-submitrow">
+                    <span class="btn kupuhou-btn-primary kupuhou-submit">{{#iconset.submit}}{{> mod_kupuhou/icon }}{{/iconset.submit}}</span>
+                </div>
+            </div>
+            <div class="kupuhou-feedback kupuhou-feedback-correct">{{#iconset.correct}}{{> mod_kupuhou/icon }}{{/iconset.correct}} <span>{{#str}}feedbackcorrect, mod_kupuhou{{/str}}</span></div>
+            <div class="kupuhou-feedback kupuhou-feedback-incorrect">{{#iconset.incorrect}}{{> mod_kupuhou/icon }}{{/iconset.incorrect}} <span>{{#str}}feedbackincorrect, mod_kupuhou{{/str}}</span></div>
+            <div class="kupuhou-nav">
+                <span class="btn kupuhou-btn-outline kupuhou-iconbtn kupuhou-navbtn">{{#iconset.previous}}{{> mod_kupuhou/icon }}{{/iconset.previous}}</span>
+                <div class="kupuhou-dots"><span class="kupuhou-dot kupuhou-dot-matched"></span><span class="kupuhou-dot kupuhou-dot-current"></span><span class="kupuhou-dot"></span></div>
+                <span class="btn kupuhou-btn-outline kupuhou-iconbtn kupuhou-navbtn">{{#iconset.next}}{{> mod_kupuhou/icon }}{{/iconset.next}}</span>
+            </div>
+        </div>
+    </div>
+    <table class="table table-sm generaltable mt-3 kupuhou-appearance-sources">
+        <caption>{{#str}}appearancesources, mod_kupuhou{{/str}}</caption>
+        <thead><tr><th scope="col">{{#str}}appearancesetting, mod_kupuhou{{/str}}</th><th scope="col">{{#str}}appearancevalue, mod_kupuhou{{/str}}</th><th scope="col">{{#str}}appearancesource, mod_kupuhou{{/str}}</th></tr></thead>
+        <tbody>
+            {{#sources}}
+            <tr>
+                <td>{{name}}</td>
+                <td>{{#swatch}}<span class="kupuhou-swatch" style="background: {{value}}"></span> <code>{{value}}</code>{{/swatch}}</td>
+                <td>{{source}}</td>
+            </tr>
+            {{/sources}}
+        </tbody>
+    </table>
+</section>

@@ -28,6 +28,7 @@ require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
 require_once($CFG->dirroot . '/course/lib.php');
 
+use mod_kupuhou\local\appearance;
 use mod_kupuhou\local\content;
 use mod_kupuhou\local\engine;
 use mod_kupuhou\local\progress;
@@ -120,6 +121,7 @@ $data = [
     'courseurl' => course_get_url($course)->out(false),
     'contentlang' => (string) $kupuhou->contentlang,
 ];
+$data += appearance::template_context((int) $course->id);
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('mod_kupuhou/summary', $data);

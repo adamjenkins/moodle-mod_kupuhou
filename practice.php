@@ -25,6 +25,7 @@
 require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
 
+use mod_kupuhou\local\appearance;
 use mod_kupuhou\local\content;
 use mod_kupuhou\local\engine;
 
@@ -139,6 +140,8 @@ $data = [
     'contentlang' => (string) $kupuhou->contentlang,
     'exiturl' => $viewurl->out(false),
 ];
+$data += appearance::template_context((int) $course->id);
+$data['iconsjson'] = json_encode($data['iconset'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('mod_kupuhou/player', $data);

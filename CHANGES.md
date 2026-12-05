@@ -27,3 +27,31 @@ Writing the instruction manual (2026-12-03) then changed:
 - export and import have a `sameas` column for "Same meaning as" (card ids separated by `;`), so an export
   imported again keeps those links; an import without the column works as before. The example slides.csv
   shows it.
+
+Suggestions from the client's issues on GitHub (#1, #2, #3; 2026-12-05) then changed:
+- **Move on after a correct answer (#1)** is now the default for new activities and for the site default
+  (existing activities keep their setting). After a correct answer the next card opens once any recording that is
+  playing has finished; after the last card, the summary opens when every card is matched. The next card's
+  picture and recording are loaded ahead. Wrong answers, navigation, resuming, reports and completion work as
+  before, in teacher preview too.
+- **Icon controls (#2):** Play word, Submit, Previous, Next/Finish and Leave are icon buttons, each with its
+  name for screen readers and as a tooltip; the counter shows "2 / 10"; progress is the bar and the dots (its text
+  stays for screen readers); feedback shows a tick or cross icon with a short message ("Correct!", "Not this one.
+  Try again."); the preview banner is an eye badge; the player's subtitle and the "Choose the matching recording"
+  hint are no longer shown (the hint stays for screen readers). The activity page and summary buttons have icons.
+- **Choice labels (#2)** are A, E, I, O, U, Wh (the Māori vowels, then Wh for a sixth choice), in the player and
+  the reports. They are the language string `choicelabels`, so a site can change them.
+- **Te reo Māori learner screens (#2):** `lang/mi/kupuhou.php` translates the learner screens (61 strings; a
+  draft to be checked by a fluent speaker). With the Māori (mi) language pack installed, an activity's "Force
+  language: Māori Te Reo" (Common module settings) shows them in Māori while the rest of the site stays in its
+  own language. Without the pack, Moodle shows the English strings.
+- **Appearance (#3):** Site administration > Plugins > Activity modules > Kupu Hou > Appearance sets colours (page
+  background, buttons, secondary buttons, button icons and text, card background and border, progress, selected,
+  correct and incorrect answer), a background image and the icons (audio, submit, previous, next, exit, correct,
+  incorrect). Each course can override any of them on its own "Kupu Hou appearance" page (course More menu, and
+  the activity's menu), with a preview, a contrast check, a table of where each value comes from, and a reset to
+  the site defaults. Precedence: course, then site, then the built-in look. Images are PNG, JPEG, GIF or WebP; a
+  file whose content is not one of those is ignored. New capability `mod/kupuhou:manageappearance` (course;
+  editing teachers and managers). New table `kupuhou_appearance`; version 2026120500. The site settings are now a
+  "Kupu Hou" folder with "General settings" and "Appearance".
+

@@ -8,7 +8,10 @@ learner answers.
 
 ## Features
 
-- Practice sessions that can be resumed, with a summary grid and revision of difficult words.
+- Practice sessions that can be resumed, with a summary grid and revision of difficult words. By default a
+  correct answer opens the next card by itself, and the last one the summary.
+- Icon controls (play, submit, previous, next, leave) with their names for screen readers and as tooltips.
+  Choices are labelled A, E, I, O, U, Wh (the language string `choicelabels`).
 - Manual card authoring, or import from a ZIP, loose files or a `slides.csv`,
   with a preview before anything is saved. Export as well.
 - Automatic distractors, drawn from optional pools.
@@ -23,6 +26,11 @@ learner answers.
 - The language of the words (any language in Moodle's list, installed as a pack or not) marks the written
   words, transcripts and recording labels with a `lang` attribute for screen readers and browsers.
 - Answers and recording plays are recorded only for a card already shown, in the learner's own open session.
+- Te reo Māori learner screens: `lang/mi` translates them. Install the Māori (mi) language pack, then set the
+  activity's "Force language" (Common module settings) to Māori; the rest of the site keeps its language.
+- Appearance: the site sets colours, a background image and icons (Kupu Hou > Appearance in the activity module
+  settings); each course can override them on its "Kupu Hou appearance" page, with a preview and a reset.
+  Course first, then site, then the built-in look. Images: PNG, JPEG, GIF or WebP.
 - Images and recordings are served in the page only when their content is checked to be an image or audio of
   an allowed type; anything else is offered as a download.
 
@@ -44,6 +52,8 @@ the column, an updated card keeps its "Same meaning as" links.
   not an exam; give the correct option a separate recording to avoid this.
 - The written words, transcripts and labels can be marked with only one language per activity.
 - Reports have no paging or sorting, so very large classes make long tables.
+- A course's Kupu Hou appearance is not part of course backups; set it again after restoring into a new course.
+- The Māori strings are a draft to be checked by a fluent speaker.
 
 ## Requirements
 

@@ -22,6 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use mod_kupuhou\local\appearance;
 use mod_kupuhou\local\content;
 use mod_kupuhou\local\engine;
 use mod_kupuhou\local\progress;
@@ -262,6 +263,23 @@ function kupuhou_pluginfile($course, $cm, $context, $filearea, $args, $forcedown
         send_stored_file($file, DAYSECS, 0, $forcedownload || !$isimage, $options);
         return true;
     }
+    if (appearance::image_key($filearea) !== null) {
+        // Appearance images: the site's (system context) to anyone logged in, a course's to whoever may enter it.
+        if ($context->contextlevel == CONTEXT_SYSTEM) {
+            require_login();
+        } else if ($context->contextlevel == CONTEXT_COURSE) {
+            require_course_login($course, true);
+        } else {
+            return false;
+        }
+        $filename = array_pop($args);
+        $file = get_file_storage()->get_file($context->id, 'mod_kupuhou', $filearea, 0, '/', $filename);
+        if (!$file || $file->is_directory() || !appearance::is_image($file)) {
+            return false;
+        }
+        send_stored_file($file, DAYSECS, 0, $forcedownload, $options);
+        return true;
+    }
     if ($context->contextlevel != CONTEXT_MODULE) {
         return false;
     }
@@ -438,6 +456,38 @@ function kupuhou_extend_settings_navigation(settings_navigation $settings, navig
             'kupuhoureports'
         );
     }
+    $coursecontext = context_course::instance($cm->course);
+    if (has_capability('mod/kupuhou:manageappearance', $coursecontext)) {
+        $node->add(
+            get_string('courseappearance', 'mod_kupuhou'),
+            new moodle_url('/mod/kupuhou/appearance.php', ['id' => $cm->course]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'kupuhouappearance'
+        );
+    }
+}
+
+/**
+ * Add the course's Kupu Hou appearance page to the course navigation.
+ *
+ * @param navigation_node $navigation the course's node
+ * @param stdClass $course course
+ * @param context_course $context course context
+ * @return void
+ */
+function kupuhou_extend_navigation_course(navigation_node $navigation, stdClass $course, context_course $context): void {
+    if ($course->id == SITEID || !has_capability('mod/kupuhou:manageappearance', $context)) {
+        return;
+    }
+    $navigation->add(
+        get_string('courseappearance', 'mod_kupuhou'),
+        new moodle_url('/mod/kupuhou/appearance.php', ['id' => $course->id]),
+        navigation_node::TYPE_SETTING,
+        null,
+        'kupuhoucourseappearance',
+        new pix_icon('monologo', '', 'mod_kupuhou')
+    );
 }
 
 /**

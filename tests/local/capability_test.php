@@ -121,15 +121,15 @@ final class capability_test extends \advanced_testcase {
     }
 
     /**
-     * The activity's settings navigation lists the reports, export, import and card pages for a teacher and none of
-     * them for a student.
+     * The activity's settings navigation lists the reports, export, import, card and course appearance pages for a
+     * teacher and none of them for a student.
      *
      * @return void
      */
     public function test_navigation_hides_reports_and_export_from_students(): void {
         $this->resetAfterTest();
         [$cm, $context, $student, , $teacher] = $this->setup_course();
-        $keys = ['kupuhoumanage', 'kupuhouimport', 'kupuhouexport', 'kupuhoureports'];
+        $keys = ['kupuhoumanage', 'kupuhouimport', 'kupuhouexport', 'kupuhoureports', 'kupuhouappearance'];
 
         $this->setUser($teacher);
         $this->assertSame($keys, $this->navigation_keys($cm, $context));

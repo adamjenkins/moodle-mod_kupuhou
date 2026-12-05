@@ -17,6 +17,7 @@
 namespace mod_kupuhou\output;
 
 use context_module;
+use mod_kupuhou\local\appearance;
 use mod_kupuhou\local\content;
 use mod_kupuhou\local\engine;
 use mod_kupuhou\local\progress;
@@ -93,6 +94,7 @@ class learner_view implements renderable, templatable {
             'guestnotice' => !$learner && !$staff && isguestuser(),
             'notlearnernotice' => !$learner && !$staff && !isguestuser(),
         ];
+        $data += appearance::template_context((int) $this->cm->course);
         if ($learner && $version) {
             $active = engine::get_active_session($kupuhou, $this->userid, engine::TYPE_FULL);
             if ($active && !empty($kupuhou->allowresume)) {

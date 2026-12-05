@@ -141,6 +141,27 @@ export const play = (url, options) => {
 };
 
 /**
+ * A promise that resolves once nothing plays (at once when nothing does).
+ *
+ * @returns {Promise}
+ */
+export const whenIdle = () => new Promise((resolve) => {
+    if (!audio || audio.paused || audio.ended) {
+        resolve();
+        return;
+    }
+    const done = () => {
+        audio.removeEventListener('ended', done);
+        audio.removeEventListener('pause', done);
+        audio.removeEventListener('error', done);
+        resolve();
+    };
+    audio.addEventListener('ended', done);
+    audio.addEventListener('pause', done);
+    audio.addEventListener('error', done);
+});
+
+/**
  * Report a playback start (best effort; a failure is not shown to the learner).
  *
  * @param {number} cmid course module id

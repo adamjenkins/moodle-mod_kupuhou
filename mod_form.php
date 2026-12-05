@@ -75,7 +75,7 @@ class mod_kupuhou_mod_form extends moodleform_mod {
         foreach (['requirecorrect', 'autoadvance', 'allowresume'] as $name) {
             $mform->addElement('select', $name, get_string($name, 'mod_kupuhou'), $yesno);
             $mform->addHelpButton($name, $name, 'mod_kupuhou');
-            $mform->setDefault($name, (int) ($config->$name ?? ($name === 'autoadvance' ? 0 : 1)));
+            $mform->setDefault($name, (int) ($config->$name ?? 1));
         }
 
         // Matching.

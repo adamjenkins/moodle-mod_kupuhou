@@ -18,7 +18,8 @@
     @template mod_kupuhou/player_card
 
     One card: image with its Play word control, the secondary recordings (a play button and a separate radio-style
-    select per tile) and Submit. Rendered by mod_kupuhou/player from the session state.
+    select per tile) and Submit. The controls are icons with an accessible name and a tooltip. Rendered by
+    mod_kupuhou/player from the session state.
 
     Example context (json):
     {
@@ -37,8 +38,12 @@
         "matched": false,
         "choices": [
             {"choiceid": 101, "letter": "A", "label": "", "haslabel": false, "checked": false, "playlabel": "Play recording A"},
-            {"choiceid": 102, "letter": "B", "label": "", "haslabel": false, "checked": true, "playlabel": "Play recording B"}
-        ]
+            {"choiceid": 102, "letter": "E", "label": "", "haslabel": false, "checked": true, "playlabel": "Play recording E"}
+        ],
+        "iconset": {
+            "play": {"url": "", "play": true},
+            "submit": {"url": "", "submit": true}
+        }
     }
 }}
 <h3 class="visually-hidden" tabindex="-1" data-region="cardheading">{{#str}}cardnumber, mod_kupuhou, {{number}}{{/str}}</h3>
@@ -48,8 +53,9 @@
         <img class="kupuhou-image" src="{{imageurl}}" alt="{{^decorative}}{{alttext}}{{/decorative}}">
         {{/hasimage}}
     </div>
-    <button type="button" class="btn kupuhou-btn-primary kupuhou-playword" data-action="play-primary">
-        {{> mod_kupuhou/speaker_icon }} {{#str}}playword, mod_kupuhou{{/str}}
+    <button type="button" class="btn kupuhou-btn-primary kupuhou-iconbtn kupuhou-playword" data-action="play-primary"
+            aria-label="{{#str}}playword, mod_kupuhou{{/str}}" title="{{#str}}playword, mod_kupuhou{{/str}}">
+        {{#iconset.play}}{{> mod_kupuhou/icon }}{{/iconset.play}}
     </button>
 </div>
 {{#textsupport}}
@@ -60,13 +66,13 @@
 </div>
 {{/textsupport}}
 <fieldset class="kupuhou-choices-fieldset">
-    <legend class="kupuhou-instruction">{{#str}}instructionlegend, mod_kupuhou{{/str}}</legend>
+    <legend class="visually-hidden">{{#str}}instructionlegend, mod_kupuhou{{/str}}</legend>
     <div class="kupuhou-choices">
         {{#choices}}
         <div class="kupuhou-choice{{#checked}} kupuhou-choice-selected{{/checked}}" data-region="choice" data-choiceid="{{choiceid}}">
             <button type="button" class="kupuhou-speaker" data-action="play-choice" data-choiceid="{{choiceid}}"
-                    aria-label="{{playlabel}}">
-                {{> mod_kupuhou/speaker_icon }}
+                    aria-label="{{playlabel}}" title="{{playlabel}}">
+                {{#iconset.play}}{{> mod_kupuhou/icon }}{{/iconset.play}}
             </button>
             <label class="kupuhou-select" for="kupuhou-choice-{{choiceid}}">
                 <input type="radio" class="kupuhou-radio" id="kupuhou-choice-{{choiceid}}" name="kupuhou-choice-{{presid}}"
@@ -79,11 +85,8 @@
     </div>
 </fieldset>
 <div class="kupuhou-submitrow">
-    <button type="button" class="btn kupuhou-btn-primary kupuhou-submit" data-action="submit" disabled>
-        <svg class="kupuhou-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>
-        </svg>
-        {{#str}}submit, mod_kupuhou{{/str}}
+    <button type="button" class="btn kupuhou-btn-primary kupuhou-submit" data-action="submit" disabled
+            aria-label="{{#str}}submit, mod_kupuhou{{/str}}" title="{{#str}}submit, mod_kupuhou{{/str}}">
+        {{#iconset.submit}}{{> mod_kupuhou/icon }}{{/iconset.submit}}
     </button>
 </div>
