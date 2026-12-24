@@ -17,11 +17,12 @@
 {{!
     @template mod_kupuhou/report_table
 
-    A report table. Cells are plain text, optionally a link and a second line.
+    A report table. Cells are plain text, optionally a link and a second line. A sortable heading is a link that sorts
+    by its column.
 
     Context variables required for this template:
     * caption - table caption
-    * headers - list of label
+    * headers - list of label, sortable, sorturl, ariasort (none, ascending or descending), ascending, descending
     * rows - list of cells (text, url, hasurl, numeric, note, hasnote, lines, haslines: shown one per line instead of text)
     * hasrows - bool
     * emptytext - text when there are no rows
@@ -29,7 +30,15 @@
     Example context (json):
     {
         "caption": "Cards",
-        "headers": [{"label": "Word"}, {"label": "Initial recognition"}],
+        "headers": [
+            {"label": "Word", "sortable": true, "sorturl": "https://example.com/mod/kupuhou/report.php?id=1&tsort=word",
+                "ariasort": "ascending", "ascending": true, "descending": false},
+            {"label": "Initial recognition", "sortable": true,
+                "sorturl": "https://example.com/mod/kupuhou/report.php?id=1&tsort=initialrate", "ariasort": "none",
+                "ascending": false, "descending": false},
+            {"label": "Playback starts", "sortable": false, "sorturl": "", "ariasort": "none", "ascending": false,
+                "descending": false}
+        ],
         "rows": [
             {"cells": [
                 {"text": "kāroti", "url": "https://example.com/mod/kupuhou/report.php?id=1&view=card&cardid=3", "hasurl": true,
@@ -51,7 +60,10 @@
         <thead>
             <tr>
                 {{#headers}}
-                <th scope="col">{{label}}</th>
+                <th scope="col"{{#sortable}} aria-sort="{{ariasort}}"{{/sortable}}>
+                    {{#sortable}}<a href="{{sorturl}}">{{label}}{{#ascending}} <span aria-hidden="true">&#9650;</span>{{/ascending}}{{#descending}} <span aria-hidden="true">&#9660;</span>{{/descending}}</a>{{/sortable}}
+                    {{^sortable}}{{label}}{{/sortable}}
+                </th>
                 {{/headers}}
             </tr>
         </thead>

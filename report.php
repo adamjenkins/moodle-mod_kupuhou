@@ -29,6 +29,7 @@ use mod_kupuhou\local\csv_writer;
 use mod_kupuhou\local\report_data;
 use mod_kupuhou\local\report_export;
 use mod_kupuhou\local\report_filter;
+use mod_kupuhou\local\report_sort;
 use mod_kupuhou\output\report_page;
 
 require(__DIR__ . '/../../config.php');
@@ -40,6 +41,9 @@ $cardid = optional_param('cardid', 0, PARAM_INT);
 $userid = optional_param('userid', 0, PARAM_INT);
 $download = optional_param('download', '', PARAM_ALPHA);
 $anonymised = optional_param('anon', 0, PARAM_BOOL);
+$sort = optional_param('tsort', '', PARAM_ALPHA);
+$desc = optional_param('tdir', 'asc', PARAM_ALPHA) === 'desc';
+$page = optional_param('page', 0, PARAM_INT);
 
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'kupuhou');
 require_login($course, false, $cm);
@@ -102,7 +106,7 @@ if ($view === report_page::VIEW_LEARNER && !isset($data->get_learners()[$userid]
 ])->trigger();
 
 if ($download === 'csv') {
-    $export = new report_export($data, $kupuhou, (bool) $anonymised);
+    $export = new report_export($data, $kupuhou, (bool) $anonymised, $sort, $desc);
     switch ($view) {
         case report_page::VIEW_CARDS:
             $rows = $export->cards();
@@ -142,19 +146,40 @@ $renderer = $PAGE->get_renderer('core');
 $canreset = has_capability('mod/kupuhou:resetprogress', $context);
 $body = '';
 $charts = [];
+$sortparams = [];
 switch ($view) {
     case report_page::VIEW_CARDS:
-        $body = $renderer->render_from_template('mod_kupuhou/report_table', report_page::cards_table($data->cards(), $url));
+        $rows = $data->cards();
+        $sortparams = report_sort::cards($sort, $desc)->get_params();
+        $body = $renderer->render_from_template(
+            'mod_kupuhou/report_table',
+            report_page::cards_table($rows, $url, $sort, $desc, $page)
+        );
+        $body .= $renderer->paging_bar(
+            count($rows),
+            report_page::current_page(count($rows), $page),
+            report_page::PERPAGE,
+            new moodle_url($url, $sortparams)
+        );
         break;
     case report_page::VIEW_CARD:
-        $carddetail = report_page::card($data->card_detail($cardid));
+        $sortparams = report_sort::options($sort, $desc)->get_params();
+        $carddetail = report_page::card($data->card_detail($cardid), $url, $sort, $desc);
         $charts = $carddetail['charts'];
         $body = 'card';
         break;
     case report_page::VIEW_LEARNERS:
+        $rows = $data->learners();
+        $sortparams = report_sort::learners($sort, $desc)->get_params();
         $body = $renderer->render_from_template(
             'mod_kupuhou/report_table',
-            report_page::learners_table($data->learners(), $url, $canreset, (int) $cm->id)
+            report_page::learners_table($rows, $url, $canreset, (int) $cm->id, $sort, $desc, $page)
+        );
+        $body .= $renderer->paging_bar(
+            count($rows),
+            report_page::current_page(count($rows), $page),
+            report_page::PERPAGE,
+            new moodle_url($url, $sortparams)
         );
         if ($canreset) {
             $body .= html_writer::div(html_writer::link(
@@ -195,7 +220,7 @@ echo $renderer->render_from_template('mod_kupuhou/report_nav', report_page::nav(
     $view,
     $context,
     $data,
-    $extraparams
+    $extraparams + $sortparams
 ));
 $filterform->display();
 if ($filter->get_groupmode() === SEPARATEGROUPS && !$filter->sees_all_groups() && !$filter->get_groups()) {

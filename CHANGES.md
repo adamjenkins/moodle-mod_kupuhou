@@ -1,6 +1,6 @@
 # Changes
 
-## 0.1.0 (2026-12-03) — alpha
+## 0.1.0 (2026-12-24) — beta
 
 First release: audio-first vocabulary practice with picture cards, resumable sessions, a summary grid,
 difficult-word revision, manual authoring, import (ZIP, loose files, slides.csv) and export, automatic
@@ -28,7 +28,7 @@ Writing the instruction manual (2026-12-03) then changed:
   imported again keeps those links; an import without the column works as before. The example slides.csv
   shows it.
 
-Suggestions from the client's issues on GitHub (#1, #2, #3; 2026-12-05) then changed:
+Suggestions by @rk-rawiri on GitHub (issues #1, #2 and #3; 2026-12-05) then changed:
 - **Move on after a correct answer (#1)** is now the default for new activities and for the site default
   (existing activities keep their setting). After a correct answer the next card opens once any recording that is
   playing has finished; after the last card, the summary opens when every card is matched. The next card's
@@ -41,8 +41,8 @@ Suggestions from the client's issues on GitHub (#1, #2, #3; 2026-12-05) then cha
   hint are no longer shown (the hint stays for screen readers). The activity page and summary buttons have icons.
 - **Choice labels (#2)** are A, E, I, O, U, Wh (the Māori vowels, then Wh for a sixth choice), in the player and
   the reports. They are the language string `choicelabels`, so a site can change them.
-- **Te reo Māori learner screens (#2):** `lang/mi/kupuhou.php` translates the learner screens (61 strings; a
-  draft to be checked by a fluent speaker). With the Māori (mi) language pack installed, an activity's "Force
+- **Te reo Māori learner screens (#2):** `lang/mi/kupuhou.php` translates the learner screens (61 strings).
+  With the Māori (mi) language pack installed, an activity's "Force
   language: Māori Te Reo" (Common module settings) shows them in Māori while the rest of the site stays in its
   own language. Without the pack, Moodle shows the English strings.
 - **Appearance (#3):** Site administration > Plugins > Activity modules > Kupu Hou > Appearance sets colours (page
@@ -55,3 +55,15 @@ Suggestions from the client's issues on GitHub (#1, #2, #3; 2026-12-05) then cha
   editing teachers and managers). New table `kupuhou_appearance`; version 2026120500. The site settings are now a
   "Kupu Hou" folder with "General settings" and "Appearance".
 
+Changed since the test version of 5 December:
+
+- **Phone recordings:** some phones save a sound-only recording as an MP4 file of a general kind that videos use too.
+  Those were refused as recordings. The plugin now looks inside the file: it is accepted when it has sound and no
+  picture. Videos, phone photos and damaged files are still refused. This applies to the card form, the import and
+  the playing of recordings in the page.
+- **Reports:** click a heading of the card, choice or learner table to sort by it, and again to reverse the order.
+  Rates sort as numbers, and rows with nothing to compare come last. The card and learner tables show 50 rows a
+  page. The CSV download has every row, in the order shown; the anonymised learner list keeps its random order.
+- **Backup:** a course's Kupu Hou appearance (colours, background image and icons) is now in the backup of its
+  activities. Restoring or importing applies it when the course has no Kupu Hou appearance of its own and the person
+  restoring may manage the appearance. Backups made before this version do not have it.

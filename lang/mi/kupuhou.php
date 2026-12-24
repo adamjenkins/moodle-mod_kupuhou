@@ -18,7 +18,7 @@
  * Te reo Māori strings of mod_kupuhou: the learner screens only. Every other string falls back to English.
  *
  * Used when the site has the Māori (mi) language pack and the learner's language, the course's or the activity's
- * forced language is Māori. A draft by the developer, to be checked by a fluent speaker.
+ * forced language is Māori.
  *
  * @package    mod_kupuhou
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>

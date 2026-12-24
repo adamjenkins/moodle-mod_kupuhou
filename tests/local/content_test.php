@@ -27,7 +27,19 @@ use PHPUnit\Framework\Attributes\CoversClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[CoversClass(content::class)]
+#[CoversClass(mp4::class)]
 final class content_test extends \advanced_testcase {
+    /**
+     * The functions of lib.php are not autoloaded.
+     *
+     * @return void
+     */
+    public static function setUpBeforeClass(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/mod/kupuhou/lib.php');
+        parent::setUpBeforeClass();
+    }
+
     /**
      * The generator for this module.
      *
@@ -254,6 +266,89 @@ final class content_test extends \advanced_testcase {
         }
         // A file cut short after 'ftyp' is not m4a either.
         $this->assertNull(content::sniff_media_type("\x00\x00\x00\x20ftyp"));
+    }
+
+    /**
+     * An MP4 box.
+     *
+     * @param string $type four-character type
+     * @param string $content what is in it
+     * @return string
+     */
+    private static function box(string $type, string $content = ''): string {
+        return pack('N', strlen($content) + 8) . $type . $content;
+    }
+
+    /**
+     * A small MP4 file with one track per handler type, its sound data before its tracks as phone recorders write it.
+     *
+     * @param string $brand major brand
+     * @param string[] $handlers handler types: soun, vide
+     * @return string
+     */
+    private static function mp4_file(string $brand, array $handlers): string {
+        $tracks = '';
+        foreach ($handlers as $handler) {
+            $hdlr = self::box('hdlr', str_repeat("\0", 8) . $handler . str_repeat("\0", 13));
+            $tracks .= self::box('trak', self::box('tkhd', str_repeat("\0", 84))
+                . self::box('mdia', self::box('mdhd', str_repeat("\0", 24)) . $hdlr));
+        }
+        // The data box gives its length in 64 bits.
+        $data = str_repeat('x', 40);
+        return self::box('ftyp', $brand . "\0\0\2\0isommp42") . pack('N', 1) . 'mdat' . pack('J', strlen($data) + 16) . $data
+            . self::box('moov', self::box('mvhd', str_repeat("\0", 100)) . $tracks);
+    }
+
+    /**
+     * A sound-only MP4 of a general brand, as some phones record, is saved as a recording.
+     *
+     * @return void
+     */
+    public function test_audio_only_mp4_of_a_general_brand_is_accepted(): void {
+        $this->resetAfterTest();
+        [$kupuhou, $context] = $this->make_activity();
+        $card = $this->modgen()->create_card($kupuhou);
+        foreach (['isom', 'iso2', 'iso5', 'mp41', 'mp42', '3gp4'] as $brand) {
+            $content = self::mp4_file($brand, ['soun']);
+            $file = content::save_file_from_string($context, content::AREA_PRIMARY, (int) $card->id, $content);
+            $this->assertSame('audio.m4a', $file->get_filename(), $brand);
+            // The same content as a stored file: copied, classified by the importer and played in the page.
+            $copy = content::save_file_from_stored_file($context, content::AREA_ALT, (int) $card->id, $file);
+            $this->assertSame('audio.m4a', $copy->get_filename(), $brand);
+            $this->assertSame(importer::KIND_AUDIO, importer::classify($file, 'voice.m4a'), $brand);
+            $this->assertTrue(kupuhou_is_media($file, content::AREA_PRIMARY), $brand);
+        }
+    }
+
+    /**
+     * MP4 content that is not a whole, sound-only file.
+     *
+     * @return array
+     */
+    public static function refused_mp4_provider(): array {
+        $good = self::mp4_file('isom', ['soun']);
+        $moov = strpos($good, 'moov') - 4;
+        return [
+            'video with sound' => [self::mp4_file('isom', ['vide', 'soun'])],
+            'sound listed first' => [self::mp4_file('mp42', ['soun', 'vide'])],
+            'no track' => [self::mp4_file('isom', [])],
+            'cut short' => [substr($good, 0, -10)],
+            'a box longer than the file' => [substr_replace($good, pack('N', 0x7FFFFFFF), $moov, 4)],
+            'a box shorter than its header' => [substr_replace($good, pack('N', 4), $moov, 4)],
+            'too many boxes' => [self::box('ftyp', 'isom') . str_repeat(self::box('free'), 6000) . substr($good, $moov)],
+            'photo brand' => [self::mp4_file('heic', ['soun'])],
+        ];
+    }
+
+    /**
+     * Videos, photos and damaged files are refused as recordings.
+     *
+     * @param string $content file bytes
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('refused_mp4_provider')]
+    public function test_other_mp4_content_is_refused(string $content): void {
+        $this->assertNull(content::sniff_string($content));
     }
 
     /**

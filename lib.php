@@ -386,7 +386,7 @@ function kupuhou_is_media(stored_file $file, string $filearea): bool {
     if (!in_array($ext, $types, true)) {
         return false;
     }
-    return content::type_allowed($filearea, content::sniff_media_type(content::read_head($file)));
+    return content::type_allowed($filearea, content::sniff_stored_file($file));
 }
 
 /**

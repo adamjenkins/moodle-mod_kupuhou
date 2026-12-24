@@ -31,6 +31,7 @@ use stdClass;
 #[\PHPUnit\Framework\Attributes\CoversClass(report_filter::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(report_export::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(csv_writer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(report_sort::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\mod_kupuhou\output\report_page::class)]
 final class report_data_test extends \advanced_testcase {
     /** @var stdClass course */
@@ -616,5 +617,126 @@ final class report_data_test extends \advanced_testcase {
             $export->events()
         ));
         $this->assertStringNotContainsString('[[', $csv);
+    }
+
+    /**
+     * The first cell of each row of a report table: the word or the learner.
+     *
+     * @param array $table report_page::cards_table() or learners_table()
+     * @return string[]
+     */
+    protected function first_cells(array $table): array {
+        return array_map(fn($row) => $row['cells'][0]['text'], $table['rows']);
+    }
+
+    /**
+     * The card table sorts by the rates themselves, not by their text, with unanswered cards last both ways.
+     *
+     * @return void
+     */
+    public function test_cards_table_sorts_by_value(): void {
+        $this->setup_activity();
+        $base = $this->report()->cards()[0];
+        $rows = [];
+        foreach (['none' => null, 'half' => 50, 'all' => 100, 'few' => 9] as $word => $right) {
+            $rows[] = ['word' => $word, 'initialrate' => $right === null ? null : $right / 100,
+                'initialright' => (int) $right, 'initialanswered' => $right === null ? 0 : 100] + $base;
+        }
+        $url = new \moodle_url('/mod/kupuhou/report.php', ['id' => $this->cm->id]);
+        $sorted = fn($sort, $desc) => $this->first_cells(report_page::cards_table($rows, $url, $sort, $desc));
+        $this->assertSame(['few', 'half', 'all', 'none'], $sorted('initialrate', false));
+        $this->assertSame(['all', 'half', 'few', 'none'], $sorted('initialrate', true));
+        $this->assertSame(['all', 'few', 'half', 'none'], $sorted('word', false));
+        // Without a known column the cards stay in their own order.
+        $this->assertSame(['none', 'half', 'all', 'few'], $sorted('', false));
+        $this->assertSame(['none', 'half', 'all', 'few'], $sorted('cardid', true));
+    }
+
+    /**
+     * The learner table sorts by learner and by first interaction; learners who never started come last both ways.
+     *
+     * @return void
+     */
+    public function test_learners_table_sorts_by_value(): void {
+        $this->setup_activity();
+        $generator = $this->getDataGenerator();
+        foreach (['Aroha', 'Hemi', 'Moana'] as $name) {
+            $generator->create_and_enrol($this->course, 'student', ['firstname' => $name, 'lastname' => 'Learner']);
+        }
+        $first = ['Aroha Learner' => 2000, 'Hemi Learner' => 0, 'Moana Learner' => 1000];
+        $rows = array_map(
+            fn($row) => ['first' => $first[fullname($row['user'])]] + $row,
+            $this->report()->learners()
+        );
+        $url = new \moodle_url('/mod/kupuhou/report.php', ['id' => $this->cm->id]);
+        $sorted = fn($sort, $desc) => $this->first_cells(
+            report_page::learners_table($rows, $url, true, (int) $this->cm->id, $sort, $desc)
+        );
+        $this->assertSame(['Moana Learner', 'Aroha Learner', 'Hemi Learner'], $sorted('interaction', false));
+        $this->assertSame(['Aroha Learner', 'Moana Learner', 'Hemi Learner'], $sorted('interaction', true));
+        $this->assertSame(['Moana Learner', 'Hemi Learner', 'Aroha Learner'], $sorted('learner', true));
+    }
+
+    /**
+     * Long tables are shown 50 rows at a time, sorted before they are cut.
+     *
+     * @return void
+     */
+    public function test_report_tables_are_paged(): void {
+        $this->setup_activity();
+        $base = $this->report()->cards()[0];
+        $rows = [];
+        for ($i = 1; $i <= 60; $i++) {
+            $rows[] = ['word' => 'w' . $i, 'skipped' => $i] + $base;
+        }
+        $url = new \moodle_url('/mod/kupuhou/report.php', ['id' => $this->cm->id]);
+        $page = fn($number) => $this->first_cells(report_page::cards_table($rows, $url, 'skipped', true, $number));
+        $this->assertCount(50, $page(0));
+        $this->assertSame('w60', $page(0)[0]);
+        $this->assertSame(['w10', 'w9', 'w8', 'w7', 'w6', 'w5', 'w4', 'w3', 'w2', 'w1'], $page(1));
+        // A page that does not exist shows the first.
+        $this->assertSame('w60', $page(7)[0]);
+        $this->assertSame('w60', $page(-1)[0]);
+    }
+
+    /**
+     * The CSV has the rows in the order of the page.
+     *
+     * @return void
+     */
+    public function test_csv_follows_the_sort_order(): void {
+        $this->setup_activity();
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $session = $this->start((int) $student->id);
+        $session = $this->answer($session, 0, true);
+        $this->answer($session, 1, false);
+        $words = function (bool $desc): array {
+            $export = new report_export($this->report(), $this->kupuhou, false, 'correctrate', $desc);
+            $column = array_search('word', $export->card_keys(), true);
+            return array_values(array_intersect(array_column($export->cards(), $column), ['kāroti', 'karaka']));
+        };
+        $this->assertSame(['karaka', 'kāroti'], $words(false));
+        $this->assertSame(['kāroti', 'karaka'], $words(true));
+    }
+
+    /**
+     * Headings are links that sort, the sorted one says so, and the Actions heading is plain text.
+     *
+     * @return void
+     */
+    public function test_report_table_headings_are_sort_links(): void {
+        global $PAGE;
+        $this->setup_activity();
+        $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $url = new \moodle_url('/mod/kupuhou/report.php', ['id' => $this->cm->id, 'view' => 'learners']);
+        $PAGE->set_url($url);
+        $PAGE->set_context($this->context);
+        $table = report_page::learners_table($this->report()->learners(), $url, true, (int) $this->cm->id, 'difficult', false);
+        $html = $PAGE->get_renderer('core')->render_from_template('mod_kupuhou/report_table', $table);
+        $this->assertSame(1, substr_count($html, 'aria-sort="ascending"'));
+        $this->assertSame(10, substr_count($html, 'aria-sort="none"'));
+        $this->assertStringContainsString('tsort=difficult&amp;tdir=desc', $html);
+        $this->assertStringContainsString('tsort=learner&amp;tdir=asc', $html);
+        $this->assertStringNotContainsString('tsort=actions', $html);
     }
 }

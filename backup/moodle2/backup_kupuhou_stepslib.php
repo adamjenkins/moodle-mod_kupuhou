@@ -30,6 +30,9 @@
  * it refers to (versionid, cardid, presid ...), so restore maps each reference explicitly instead of trusting the
  * position of the element in the tree.
  *
+ * The course's Kupu Hou appearance (colours and images) goes with every activity, because Moodle gives activity plugins
+ * no place of their own in a course's backup.
+ *
  * @package    mod_kupuhou
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -42,6 +45,7 @@ class backup_kupuhou_activity_structure_step extends backup_activity_structure_s
      */
     protected function define_structure() {
         $userinfo = $this->get_setting_value('userinfo');
+        $coursecontext = context_course::instance($this->get_courseid());
 
         $kupuhou = new backup_nested_element('kupuhou', ['id'], [
             'name', 'intro', 'introformat', 'contentlang', 'shufflecards', 'shuffleoptions', 'autoplay', 'numoptions',
@@ -104,6 +108,9 @@ class backup_kupuhou_activity_structure_step extends backup_activity_structure_s
             'userid', 'summaryunlocked', 'completionmet', 'timemodified',
         ]);
 
+        // The look the course gives its Kupu Hou activities. Its images are in the course context.
+        $courseappearance = new backup_nested_element('kupuhouappearance', ['id'], ['colours']);
+
         // Build the tree. Content comes first, so restore maps every version, card and option before the user data
         // that refers to them; within a session the presentations and choices come before the responses.
         $kupuhou->add_child($versions);
@@ -128,12 +135,14 @@ class backup_kupuhou_activity_structure_step extends backup_activity_structure_s
         $progressrows->add_child($progressrow);
         $kupuhou->add_child($learners);
         $learners->add_child($learner);
+        $kupuhou->add_child($courseappearance);
 
         // Sources. Ordered by id, so restore meets the first row of every card (its stable id) before its copies.
         $kupuhou->set_source_table('kupuhou', ['id' => backup::VAR_ACTIVITYID]);
         $version->set_source_table('kupuhou_version', ['kupuhouid' => backup::VAR_PARENTID], 'id ASC');
         $card->set_source_table('kupuhou_card', ['versionid' => backup::VAR_PARENTID], 'id ASC');
         $option->set_source_table('kupuhou_option', ['cardid' => backup::VAR_PARENTID], 'id ASC');
+        $courseappearance->set_source_table('kupuhou_appearance', ['courseid' => backup::VAR_COURSEID]);
 
         if ($userinfo) {
             // Staff previews are not learner data and are never backed up.
@@ -170,6 +179,10 @@ class backup_kupuhou_activity_structure_step extends backup_activity_structure_s
         $card->annotate_files('mod_kupuhou', 'primaryaudio', 'id');
         $card->annotate_files('mod_kupuhou', 'altaudio', 'id');
         $option->annotate_files('mod_kupuhou', 'optionaudio', 'id');
+        foreach (\mod_kupuhou\local\appearance::IMAGES as $key) {
+            $filearea = \mod_kupuhou\local\appearance::filearea($key);
+            $courseappearance->annotate_files('mod_kupuhou', $filearea, null, $coursecontext->id);
+        }
 
         return $this->prepare_activity_structure($kupuhou);
     }

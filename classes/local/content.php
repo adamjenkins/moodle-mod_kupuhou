@@ -1327,13 +1327,56 @@ final class content {
         if (strlen($head) >= 2 && ord($head[0]) === 0xFF && (ord($head[1]) & 0xE0) === 0xE0) {
             return 'mp3';
         }
-        // ISO-BMFF: only the audio major brands are m4a; video (mp41, mp42, isom, avc1, qt) and image (heic, heif,
-        // avif, mif1, msf1) brands are refused.
-        $audiobrands = ['M4A ', 'M4B ', 'M4P ', 'F4A ', 'F4B '];
-        if (substr($head, 4, 4) === 'ftyp' && in_array(substr($head, 8, 4), $audiobrands, true)) {
+        // ISO-BMFF: only the audio major brands are m4a here; video (avc1, qt) and image (heic, heif, avif, mif1, msf1)
+        // brands are refused. The general brands (isom, iso2, mp41, mp42) need the tracks: sniff_handle().
+        if (mp4::has_brand($head, mp4::AUDIO_BRANDS)) {
             return 'm4a';
         }
         return null;
+    }
+
+    /**
+     * Canonical extension of an open file's content. The first bytes decide, except for an MP4 file of a general brand,
+     * which is m4a when it holds sound and no picture.
+     *
+     * @param resource $handle seekable stream at its start; the caller closes it
+     * @param int $size length of the file in bytes
+     * @return string|null as sniff_media_type()
+     */
+    public static function sniff_handle($handle, int $size): ?string {
+        $head = (string) fread($handle, 16);
+        return self::sniff_media_type($head) ?? (mp4::is_audio_only($handle, $size) ? 'm4a' : null);
+    }
+
+    /**
+     * Canonical extension of a stored file's content.
+     *
+     * @param stored_file $file file
+     * @return string|null as sniff_media_type()
+     */
+    public static function sniff_stored_file(stored_file $file): ?string {
+        $handle = $file->get_content_file_handle();
+        if (!$handle) {
+            return null;
+        }
+        $type = self::sniff_handle($handle, (int) $file->get_filesize());
+        fclose($handle);
+        return $type;
+    }
+
+    /**
+     * Canonical extension of content held in memory.
+     *
+     * @param string $content file bytes
+     * @return string|null as sniff_media_type()
+     */
+    public static function sniff_string(string $content): ?string {
+        $handle = fopen('php://temp', 'w+b');
+        fwrite($handle, $content);
+        rewind($handle);
+        $type = self::sniff_handle($handle, strlen($content));
+        fclose($handle);
+        return $type;
     }
 
     /**
@@ -1393,7 +1436,7 @@ final class content {
         int $itemid,
         stored_file $source
     ): stored_file {
-        $ext = self::sniff_media_type(self::read_head($source));
+        $ext = self::sniff_stored_file($source);
         if (!self::type_allowed($filearea, $ext)) {
             // Plain text: the one caller, card.php, escapes the message where it shows it.
             throw new moodle_exception('invalidmediafile', 'mod_kupuhou', '', $source->get_filename());
@@ -1426,7 +1469,7 @@ final class content {
         int $itemid,
         string $content
     ): stored_file {
-        $ext = self::sniff_media_type(substr($content, 0, 16));
+        $ext = self::sniff_string($content);
         if (!self::type_allowed($filearea, $ext)) {
             throw new moodle_exception('invalidmediafile', 'mod_kupuhou', '', $filearea . '/' . $itemid);
         }

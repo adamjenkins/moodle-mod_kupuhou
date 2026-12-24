@@ -1,0 +1,20 @@
+{
+    "name": "adamjenkins/moodle-mod_kupuhou",
+    "description": "Vocabulary practice for Moodle: learners see a picture, listen and choose the recording that matches.",
+    "type": "moodle-mod",
+    "license": "GPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Adam Jenkins",
+            "email": "adam@wisecat.net"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/adamjenkins/moodle-mod_kupuhou/issues",
+        "source": "https://github.com/adamjenkins/moodle-mod_kupuhou"
+    },
+    "require": {
+        "moodle/moodle": ">=5.2 <5.4",
+        "moodle/composer-installer": "^1.0"
+    }
+}

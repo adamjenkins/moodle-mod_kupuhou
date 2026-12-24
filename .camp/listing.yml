@@ -1,0 +1,21 @@
+# camp listing manifest — descriptive content for your plugin's page.
+# Edit freely and commit; camp ingests this file at each tagged release.
+# Schema: https://camp-registry.org/schema/listing.schema.json
+name: mod_kupuhou
+summary: 'Vocabulary practice by ear: learners see a picture, listen to two to six recordings and pick the word that matches. Sessions can be resumed and difficult words revised.'
+description: |
+  Kupu Hou is te reo Māori for "new words". Each card shows a picture and plays
+  a recording; the learner listens to two to six recordings and chooses the one
+  that matches. It is audio-first: unless the teacher turns on written words, no
+  word text and no hint about the right answer reaches the browser beforehand.
+
+  Teachers add cards one at a time or import them from a ZIP file, loose files
+  or a CSV, and publish a new version when it is ready. Distractors can be
+  chosen by hand or automatically. Reports by card, choice and learner can be
+  sorted and downloaded. It works in any language, has learner screens in te reo
+  Māori, and needs no external services.
+labels:
+  # Required disclosure labels — pick all that apply (RFC §4.7):
+  #   fully-free | freemium | paid-service | external-account
+  #   donation-supported | commercial-support-available
+  - fully-free

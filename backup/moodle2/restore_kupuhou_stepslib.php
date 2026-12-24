@@ -22,6 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use mod_kupuhou\local\appearance;
 use mod_kupuhou\local\content;
 use mod_kupuhou\local\engine;
 
@@ -38,6 +39,9 @@ use mod_kupuhou\local\engine;
  *
  * Without user data the new activity starts with no history: retired versions (kept only because history referred
  * to them) are not restored, and no session, playback, progress or learner row is.
+ *
+ * The appearance of the original course is applied only to a course that has none of its own, and only when the person
+ * restoring may change it.
  *
  * @package    mod_kupuhou
  * @copyright  2026 Adam Jenkins <adam@wisecat.net>
@@ -65,6 +69,9 @@ class restore_kupuhou_activity_structure_step extends restore_activity_structure
     /** @var array[] new option id => ['stable' => old stable id, 'source' => old source stable id] */
     protected $restoredoptions = [];
 
+    /** @var string[]|null colours of the original course's appearance to apply, null for none */
+    protected $coursecolours = null;
+
     /** @var bool[] status => true for the draft and published versions already restored */
     protected $seenstatus = [];
 
@@ -81,6 +88,7 @@ class restore_kupuhou_activity_structure_step extends restore_activity_structure
         $paths[] = new restore_path_element('kupuhou_version', '/activity/kupuhou/versions/version');
         $paths[] = new restore_path_element('kupuhou_card', '/activity/kupuhou/versions/version/cards/card');
         $paths[] = new restore_path_element('kupuhou_option', '/activity/kupuhou/versions/version/cards/card/options/option');
+        $paths[] = new restore_path_element('kupuhou_courseappearance', '/activity/kupuhou/kupuhouappearance');
         if ($userinfo) {
             $paths[] = new restore_path_element('kupuhou_session', '/activity/kupuhou/sessions/session');
             $paths[] = new restore_path_element('kupuhou_pres', '/activity/kupuhou/sessions/session/presentations/pres');
@@ -502,6 +510,29 @@ class restore_kupuhou_activity_structure_step extends restore_activity_structure
     }
 
     /**
+     * Note the original course's appearance; after_execute() applies it.
+     *
+     * @param array $data element data
+     * @return void
+     */
+    protected function process_kupuhou_courseappearance($data) {
+        $courseid = (int) $this->get_courseid();
+        if (
+            $courseid === (int) SITEID
+                || appearance::course_has_own($courseid)
+                || !has_capability(
+                    'mod/kupuhou:manageappearance',
+                    context_course::instance($courseid),
+                    $this->task->get_userid()
+                )
+        ) {
+            return;
+        }
+        $colours = json_decode((string) ($data['colours'] ?? ''), true);
+        $this->coursecolours = is_array($colours) ? array_filter($colours, 'is_string') : [];
+    }
+
+    /**
      * Restore the files, write the stable ids and equivalents, and point the activity at its published version.
      *
      * @return void
@@ -514,6 +545,14 @@ class restore_kupuhou_activity_structure_step extends restore_activity_structure
         $this->add_related_files('mod_kupuhou', content::AREA_PRIMARY, 'kupuhou_card');
         $this->add_related_files('mod_kupuhou', content::AREA_ALT, 'kupuhou_card');
         $this->add_related_files('mod_kupuhou', content::AREA_OPTION, 'kupuhou_option');
+        if ($this->coursecolours !== null) {
+            // The colours are cleaned when saved. The images are in the course context, which restore maps itself.
+            appearance::save_course_colours((int) $this->get_courseid(), $this->coursecolours);
+            $oldcontextid = (int) $this->task->get_info()->original_course_contextid;
+            foreach (appearance::IMAGES as $key) {
+                $this->add_related_files('mod_kupuhou', appearance::filearea($key), null, $oldcontextid);
+            }
+        }
 
         foreach ($this->restoredcards as $newid => $info) {
             $equivalents = [];

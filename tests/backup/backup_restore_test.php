@@ -16,6 +16,7 @@
 
 namespace mod_kupuhou\backup;
 
+use mod_kupuhou\local\appearance;
 use mod_kupuhou\local\content;
 use mod_kupuhou\local\engine;
 
@@ -204,6 +205,134 @@ final class backup_restore_test extends \advanced_testcase {
         $rc->execute_plan();
         $rc->destroy();
         return $DB->get_record('kupuhou', ['course' => $newcourseid], '*', MUST_EXIST);
+    }
+
+    /**
+     * A course with one empty activity, and an appearance of its own: a colour and a play icon.
+     *
+     * @return string content hash of the icon
+     */
+    private function setup_appearance(): string {
+        $generator = $this->getDataGenerator();
+        $this->course = $generator->create_course(['summary' => '']);
+        $generator->create_module('kupuhou', ['course' => $this->course->id, 'name' => 'Kupu hou']);
+        appearance::save_course_colours((int) $this->course->id, ['primary' => '#224488']);
+        return $this->store_icon((int) $this->course->id, 'original')->get_contenthash();
+    }
+
+    /**
+     * Give a course a play icon.
+     *
+     * @param int $courseid course
+     * @param string $tail text after the image that makes its content unique
+     * @return \stored_file
+     */
+    private function store_icon(int $courseid, string $tail): \stored_file {
+        $png = $this->getDataGenerator()->get_plugin_generator('mod_kupuhou')->image_content();
+        return get_file_storage()->create_file_from_string([
+            'contextid' => \context_course::instance($courseid)->id,
+            'component' => 'mod_kupuhou',
+            'filearea' => appearance::filearea('iconplay'),
+            'itemid' => 0,
+            'filepath' => '/',
+            'filename' => 'play.png',
+        ], $png . $tail);
+    }
+
+    /**
+     * Back up the course, then add its content to an existing course as a given user.
+     *
+     * @param int $courseid existing course
+     * @param int $userid who restores
+     * @return void
+     */
+    private function restore_into(int $courseid, int $userid): void {
+        global $USER;
+        $bc = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $this->course->id,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id
+        );
+        $bc->get_plan()->get_setting('users')->set_value(false);
+        $bc->execute_plan();
+        $file = $bc->get_results()['backup_destination'];
+        $bc->destroy();
+        $dirname = 'kupuhou_restore_into_' . $courseid;
+        $file->extract_to_pathname(
+            get_file_packer('application/vnd.moodle.backup'),
+            make_backup_temp_directory($dirname)
+        );
+        $rc = new \restore_controller(
+            $dirname,
+            $courseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $userid,
+            \backup::TARGET_EXISTING_ADDING
+        );
+        $this->assertTrue($rc->execute_precheck());
+        $rc->execute_plan();
+        $rc->destroy();
+    }
+
+    /**
+     * A course's appearance, colours and images, comes back when the course is restored as a new one.
+     *
+     * @return void
+     */
+    public function test_course_appearance_is_restored_into_a_new_course(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $iconhash = $this->setup_appearance();
+        $restored = $this->backup_and_restore(false);
+        $this->assertSame(['primary' => '#224488'], appearance::course_colours((int) $restored->course));
+        $icon = appearance::find_image(\context_course::instance($restored->course), 'iconplay');
+        $this->assertNotNull($icon);
+        $this->assertSame($iconhash, $icon->get_contenthash());
+    }
+
+    /**
+     * Restoring into a course that has its own appearance changes neither its colours nor its images.
+     *
+     * @return void
+     */
+    public function test_restore_keeps_the_appearance_a_course_has(): void {
+        global $DB, $USER;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->setup_appearance();
+        $target = $this->getDataGenerator()->create_course(['summary' => '']);
+        $own = $this->store_icon((int) $target->id, 'own')->get_contenthash();
+        $this->restore_into((int) $target->id, (int) $USER->id);
+        $this->assertTrue($DB->record_exists('kupuhou', ['course' => $target->id]));
+        $this->assertSame([], appearance::course_colours((int) $target->id));
+        $icon = appearance::find_image(\context_course::instance($target->id), 'iconplay');
+        $this->assertSame($own, $icon->get_contenthash());
+    }
+
+    /**
+     * A teacher who may not change a course's appearance does not change it by restoring either.
+     *
+     * @return void
+     */
+    public function test_restore_needs_the_appearance_capability(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->setup_appearance();
+        $target = $this->getDataGenerator()->create_course(['summary' => '']);
+        $context = \context_course::instance($target->id);
+        $teacher = $this->getDataGenerator()->create_and_enrol($target, 'editingteacher');
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('mod/kupuhou:manageappearance', CAP_PROHIBIT, $roleid, $context->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertFalse(has_capability('mod/kupuhou:manageappearance', $context, $teacher));
+        $this->restore_into((int) $target->id, (int) $teacher->id);
+        $this->assertTrue($DB->record_exists('kupuhou', ['course' => $target->id]));
+        $this->assertFalse(appearance::course_has_own((int) $target->id));
     }
 
     /**

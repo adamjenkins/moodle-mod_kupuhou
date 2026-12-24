@@ -39,6 +39,10 @@ class report_export {
     protected $anonymised;
     /** @var string[] pseudonyms of this export, userid => "Learner N" */
     protected $pseudonyms = [];
+    /** @var string column key the page is sorted by, '' = default order */
+    protected $sort;
+    /** @var bool descending */
+    protected $desc;
 
     /**
      * Constructor.
@@ -46,11 +50,22 @@ class report_export {
      * @param report_data $data report data
      * @param stdClass $kupuhou activity record
      * @param bool $anonymised anonymised export
+     * @param string $sort column key to sort cards, options or learners by, as on the page ('' = default order). The
+     *      anonymised roster keeps its random order: in name order it would show who is who.
+     * @param bool $desc descending
      */
-    public function __construct(report_data $data, stdClass $kupuhou, bool $anonymised = false) {
+    public function __construct(
+        report_data $data,
+        stdClass $kupuhou,
+        bool $anonymised = false,
+        string $sort = '',
+        bool $desc = false
+    ) {
         $this->data = $data;
         $this->kupuhou = $kupuhou;
         $this->anonymised = $anonymised;
+        $this->sort = $sort;
+        $this->desc = $desc;
     }
 
     /**
@@ -273,7 +288,7 @@ class report_export {
         $keys = $this->card_keys();
         $rows = $this->metadata(get_string('report_viewcards', 'mod_kupuhou'));
         $rows[] = self::headers($keys);
-        foreach ($this->data->cards() as $card) {
+        foreach (report_sort::cards($this->sort, $this->desc)->apply($this->data->cards()) as $card) {
             $values = [
                 'stableid' => $card['stableid'],
                 'cardkey' => $card['cardkey'],
@@ -339,7 +354,7 @@ class report_export {
         $keys = ['option', 'kind', 'iscorrect', 'presented', 'firstexposures', 'firstselections', 'firstlearners',
             'firstrate', 'selections', 'selectionshare', 'plays'];
         $rows[] = self::headers($keys);
-        foreach ($detail['options'] as $option) {
+        foreach (report_sort::options($this->sort, $this->desc)->apply($detail['options']) as $option) {
             $rows[] = [
                 $option['label'],
                 self::kind_label($option['kind']),
@@ -397,6 +412,8 @@ class report_export {
         if ($this->anonymised) {
             $this->assign_pseudonyms(array_column($rows, 'userid'));
             usort($rows, fn($a, $b) => $this->pseudonym_order($a['userid']) <=> $this->pseudonym_order($b['userid']));
+        } else {
+            $rows = report_sort::learners($this->sort, $this->desc)->apply($rows);
         }
         $keys = $this->learner_keys();
         $out = $this->metadata(get_string('report_viewlearners', 'mod_kupuhou'));

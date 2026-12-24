@@ -32,7 +32,10 @@ learner answers.
   settings); each course can override them on its "Kupu Hou appearance" page, with a preview and a reset.
   Course first, then site, then the built-in look. Images: PNG, JPEG, GIF or WebP.
 - Images and recordings are served in the page only when their content is checked to be an image or audio of
-  an allowed type; anything else is offered as a download.
+  an allowed type; anything else is offered as a download. An MP4 file counts as a recording when it holds sound
+  and no picture, whatever the phone or recorder that made it.
+- Report tables sort by any column (click its heading) and show 50 rows a page; the CSV has every row in the same
+  order. The anonymised learner list is always in random order.
 
 ## Importing with slides.csv
 
@@ -51,9 +54,8 @@ the column, an updated card keeps its "Same meaning as" links.
   so a learner who reads the browser's network headers can spot the correct option. The activity is practice,
   not an exam; give the correct option a separate recording to avoid this.
 - The written words, transcripts and labels can be marked with only one language per activity.
-- Reports have no paging or sorting, so very large classes make long tables.
-- A course's Kupu Hou appearance is not part of course backups; set it again after restoring into a new course.
-- The Māori strings are a draft to be checked by a fluent speaker.
+- A course's Kupu Hou appearance is in the backup of its Kupu Hou activities. Restoring applies it only to a course
+  with no appearance of its own, and only when the person restoring may manage the appearance.
 
 ## Requirements
 

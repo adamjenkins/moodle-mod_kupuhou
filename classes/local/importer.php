@@ -501,7 +501,7 @@ final class importer {
         if (strcasecmp(basename($relpath), self::MANIFEST) === 0) {
             return self::KIND_MANIFEST;
         }
-        $ext = content::sniff_media_type(content::read_head($file));
+        $ext = content::sniff_stored_file($file);
         if (content::type_allowed(content::AREA_IMAGE, $ext)) {
             return self::KIND_IMAGE;
         }

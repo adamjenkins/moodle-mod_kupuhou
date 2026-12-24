@@ -19,6 +19,7 @@ namespace mod_kupuhou\output;
 use context_module;
 use mod_kupuhou\local\report_data;
 use mod_kupuhou\local\report_export;
+use mod_kupuhou\local\report_sort;
 use moodle_url;
 
 /**
@@ -41,6 +42,8 @@ class report_page {
     const VIEW_LEARNER = 'learner';
     /** @var string Export only: raw answer events. */
     const VIEW_EVENTS = 'events';
+    /** @var int Rows per page of the card and learner tables. */
+    const PERPAGE = 50;
 
     /**
      * A rate with its fraction, e.g. "75% (3 of 4)", or "—" when the denominator is empty.
@@ -119,7 +122,7 @@ class report_page {
      * @param string $view current view
      * @param context_module $context module context
      * @param report_data $data report data
-     * @param array $extraparams parameters of a drill-down (cardid, userid)
+     * @param array $extraparams parameters of a drill-down (cardid, userid) and of the sort order, for the downloads
      * @return array
      */
     public static function nav(
@@ -314,16 +317,48 @@ class report_page {
     }
 
     /**
+     * The page of a table that is shown: the one asked for, or the first when it does not exist.
+     *
+     * @param int $total number of rows
+     * @param int $page page asked for, 0-based
+     * @return int
+     */
+    public static function current_page(int $total, int $page): int {
+        return $page > 0 && $page < ceil($total / self::PERPAGE) ? $page : 0;
+    }
+
+    /**
+     * One page of rows.
+     *
+     * @param array[] $rows every row, sorted
+     * @param int $page page asked for, 0-based
+     * @return array[]
+     */
+    protected static function page_rows(array $rows, int $page): array {
+        return array_slice($rows, self::current_page(count($rows), $page) * self::PERPAGE, self::PERPAGE);
+    }
+
+    /**
      * Context of the card report table.
      *
      * @param array[] $rows report_data::cards()
      * @param moodle_url $url page URL with the filters
+     * @param string $sort column key to sort by, '' = card order
+     * @param bool $desc descending
+     * @param int $page page shown, 0-based
      * @return array
      */
-    public static function cards_table(array $rows, moodle_url $url): array {
-        $headers = ['report_col_word', 'report_col_version', 'report_col_exposed', 'report_col_initialrate',
-            'report_col_correctrate', 'report_col_incorrectrate', 'report_col_avgattempts', 'report_col_skipped',
-            'report_col_unmatched', 'report_col_playback', 'report_col_revision'];
+    public static function cards_table(
+        array $rows,
+        moodle_url $url,
+        string $sort = '',
+        bool $desc = false,
+        int $page = 0
+    ): array {
+        $headers = ['word', 'version', 'exposed', 'initialrate', 'correctrate', 'incorrectrate', 'avgattempts', 'skipped',
+            'unmatched', 'playback', 'revision'];
+        $order = report_sort::cards($sort, $desc);
+        $rows = self::page_rows($order->apply($rows), $page);
         $out = [];
         foreach ($rows as $row) {
             $link = new moodle_url($url, ['view' => self::VIEW_CARD, 'cardid' => $row['cardid']]);
@@ -360,7 +395,7 @@ class report_page {
         }
         return [
             'caption' => get_string('report_viewcards', 'mod_kupuhou'),
-            'headers' => array_map(fn($key) => ['label' => get_string($key, 'mod_kupuhou')], $headers),
+            'headers' => $order->headers($headers, $url),
             'rows' => $out,
             'hasrows' => (bool) $out,
             'emptytext' => get_string('report_nocards', 'mod_kupuhou'),
@@ -371,12 +406,16 @@ class report_page {
      * Context of the card drill-down template, and its chart.
      *
      * @param array $detail report_data::card_detail()
+     * @param moodle_url|null $url page URL with the filters, for the sort links of the options table; null for none
+     * @param string $sort column key to sort the options by, '' = the correct one first, then the most shown
+     * @param bool $desc descending
      * @return array ['context' => array, 'charts' => \core\chart_bar[]]
      */
-    public static function card(array $detail): array {
+    public static function card(array $detail, ?moodle_url $url = null, string $sort = '', bool $desc = false): array {
         $card = $detail['card'];
+        $order = report_sort::options($sort, $desc);
         $options = [];
-        foreach ($detail['options'] as $option) {
+        foreach ($order->apply($detail['options']) as $option) {
             $options[] = ['cells' => [
                 self::cell($option['label'], null, false, report_export::kind_label($option['kind'])
                     . ($option['iscorrect'] ? ' · ' . get_string('report_correctanswer', 'mod_kupuhou') : '')),
@@ -395,8 +434,7 @@ class report_page {
                 self::cell($option['plays'], null, true),
             ]];
         }
-        $headers = ['report_col_option', 'report_col_presented', 'report_col_firstrate', 'report_col_selectionshare',
-            'report_col_plays'];
+        $headers = ['option', 'presented', 'firstrate', 'selectionshare', 'plays'];
         $ratherthan = array_map(fn($r) => ['text' => get_string((int) $r['learners'] === 1 ? 'report_ratherthan_one'
             : 'report_ratherthan', 'mod_kupuhou', [
             'learners' => $r['learners'], 'option' => $r['option'], 'correct' => $r['correct'],
@@ -424,7 +462,7 @@ class report_page {
                     'playsummary' => $detail['playback']['summary']]),
                 'options' => [
                     'caption' => get_string('report_distribution', 'mod_kupuhou'),
-                    'headers' => array_map(fn($key) => ['label' => get_string($key, 'mod_kupuhou')], $headers),
+                    'headers' => $order->headers($headers, $url),
                     'rows' => $options,
                     'hasrows' => (bool) $options,
                     'emptytext' => get_string('report_nooptions', 'mod_kupuhou'),
@@ -445,15 +483,27 @@ class report_page {
      * @param moodle_url $url page URL with the filters
      * @param bool $canreset whether the viewer may reset learners
      * @param int $cmid course module id
+     * @param string $sort column key to sort by, '' = name order
+     * @param bool $desc descending
+     * @param int $page page shown, 0-based
      * @return array
      */
-    public static function learners_table(array $rows, moodle_url $url, bool $canreset, int $cmid): array {
-        $headers = ['report_col_learner', 'report_col_interaction', 'report_col_completion', 'report_col_fullsessions',
-            'report_col_revisionsessions', 'report_col_cards', 'report_col_initialrate', 'report_col_latestrate',
-            'report_col_submitted', 'report_col_difficult', 'report_col_playback'];
+    public static function learners_table(
+        array $rows,
+        moodle_url $url,
+        bool $canreset,
+        int $cmid,
+        string $sort = '',
+        bool $desc = false,
+        int $page = 0
+    ): array {
+        $headers = ['learner', 'interaction', 'completion', 'fullsessions', 'revisionsessions', 'cards', 'initialrate',
+            'latestrate', 'submitted', 'difficult', 'playback'];
         if ($canreset) {
-            $headers[] = 'report_col_actions';
+            $headers[] = 'actions';
         }
+        $order = report_sort::learners($sort, $desc);
+        $rows = self::page_rows($order->apply($rows), $page);
         $out = [];
         foreach ($rows as $row) {
             $link = new moodle_url($url, ['view' => self::VIEW_LEARNER, 'userid' => $row['userid']]);
@@ -497,7 +547,7 @@ class report_page {
         }
         return [
             'caption' => get_string('report_viewlearners', 'mod_kupuhou'),
-            'headers' => array_map(fn($key) => ['label' => get_string($key, 'mod_kupuhou')], $headers),
+            'headers' => $order->headers($headers, $url),
             'rows' => $out,
             'hasrows' => (bool) $out,
             'emptytext' => get_string('report_nolearners', 'mod_kupuhou'),

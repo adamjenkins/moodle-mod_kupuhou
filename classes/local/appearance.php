@@ -158,6 +158,25 @@ class appearance {
     }
 
     /**
+     * Whether a course has set anything of its own: a colour or an image.
+     *
+     * @param int $courseid course id
+     * @return bool
+     */
+    public static function course_has_own(int $courseid): bool {
+        if (self::course_colours($courseid)) {
+            return true;
+        }
+        $context = context_course::instance($courseid);
+        foreach (self::IMAGES as $key) {
+            if (!get_file_storage()->is_area_empty($context->id, 'mod_kupuhou', self::filearea($key), 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Save a course's own colours; an empty or invalid value means "inherit".
      *
      * @param int $courseid course id
